@@ -6,12 +6,21 @@
  * OpenAPI spec version: 2.0.0
  */
 import type { StartInvestigationRequestAlert } from "./startInvestigationRequestAlert";
+import type { StartInvestigationRequestBrief } from "./startInvestigationRequestBrief";
 import type { StartInvestigationRequestDatasourceId } from "./startInvestigationRequestDatasourceId";
+import type { StartInvestigationRequestExecutionProfile } from "./startInvestigationRequestExecutionProfile";
+import type { StartInvestigationRequestIssueId } from "./startInvestigationRequestIssueId";
 
 /**
- * Request body for starting an investigation.
+ * Start a run from a brief (the UI) or an alert (SDK, CLI, notebook).
+ *
+ * Every run lives in an issue: the one named by issue_id, or one opened for it
+ * (docs/specs/0001_issue_chat.md §7.11).
  */
 export interface StartInvestigationRequest {
-  alert: StartInvestigationRequestAlert;
+  alert?: StartInvestigationRequestAlert;
+  brief?: StartInvestigationRequestBrief;
   datasource_id?: StartInvestigationRequestDatasourceId;
+  execution_profile?: StartInvestigationRequestExecutionProfile;
+  issue_id?: StartInvestigationRequestIssueId;
 }

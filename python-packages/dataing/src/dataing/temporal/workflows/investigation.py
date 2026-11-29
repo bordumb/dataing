@@ -398,6 +398,19 @@ class InvestigationWorkflow:
                 patterns_input,
                 start_to_close_timeout=timedelta(minutes=2),
             )
+            if workflow.patched("reviewed-knowledge-v1"):
+                try:
+                    knowledge = await workflow.execute_activity(
+                        "recall_investigation_knowledge",
+                        input.investigation_id,
+                        start_to_close_timeout=timedelta(seconds=30),
+                        retry_policy=RetryPolicy(maximum_attempts=1),
+                    )
+                    _patterns_result.setdefault("matched_patterns", []).extend(
+                        knowledge.get("matched_patterns", [])
+                    )
+                except ActivityError:
+                    workflow.logger.warning("Reviewed knowledge unavailable for this run")
         except CancelledError:
             return InvestigationResult(
                 investigation_id=input.investigation_id,

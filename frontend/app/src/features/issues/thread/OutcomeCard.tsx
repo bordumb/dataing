@@ -9,6 +9,7 @@ import { Check, FlaskConical, Loader2, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
+import { InvestigationKnowledge } from "@/features/memory/knowledge-panel";
 import { Textarea } from "@/components/ui/textarea";
 import { CodifyModal } from "@/features/investigation/components/codify-widget";
 import { errorText } from "@/lib/api/error-message";
@@ -184,7 +185,7 @@ function RootCauseOutcome({
       if (next === "confirmed") {
         toast.success("Root cause confirmed", {
           description:
-            "Resolving the issue pre-fills its note with this cause.",
+            "Review the proposed lesson to make it available to future investigations.",
         });
       } else {
         toast.success("Outcome rejected", {
@@ -302,6 +303,14 @@ function RootCauseOutcome({
           {nameOf(run.outcome_reviewed_by)}
           {run.outcome_note ? `: ${run.outcome_note}` : ""}
         </p>
+      )}
+
+      {investigationId && (
+        <InvestigationKnowledge
+          investigationId={investigationId}
+          confirmed={verdict === "confirmed"}
+          canWrite={canWrite}
+        />
       )}
 
       {canWrite && investigationId && (

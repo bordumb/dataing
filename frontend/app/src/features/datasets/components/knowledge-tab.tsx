@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { DatasetKnowledgePanel } from "@/features/memory/knowledge-panel";
 import { Brain, MessageSquare } from "lucide-react";
 import { CommentThread } from "./comment-thread";
 import { CommentEditor } from "./comment-editor";
@@ -68,6 +69,7 @@ export function KnowledgeTab({ datasetId }: KnowledgeTabProps) {
 
   return (
     <div className="space-y-6">
+      <DatasetKnowledgePanel datasetId={datasetId} />
       {/* Header */}
       <div className="space-y-2">
         <div className="flex items-center gap-2">

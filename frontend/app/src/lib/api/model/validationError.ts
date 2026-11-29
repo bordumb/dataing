@@ -5,9 +5,12 @@
  * Autonomous Data Quality Investigation
  * OpenAPI spec version: 2.0.0
  */
+import type { ValidationErrorCtx } from "./validationErrorCtx";
 import type { ValidationErrorLocItem } from "./validationErrorLocItem";
 
 export interface ValidationError {
+  ctx?: ValidationErrorCtx;
+  input?: unknown;
   loc: ValidationErrorLocItem[];
   msg: string;
   type: string;

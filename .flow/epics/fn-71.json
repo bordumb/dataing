@@ -1,0 +1,13 @@
+{
+  "branch_name": "codex/hindsight-learning",
+  "created_at": "2026-10-06T20:45:30.051858Z",
+  "depends_on_epics": [],
+  "id": "fn-71",
+  "next_task": 1,
+  "plan_review_status": "unknown",
+  "plan_reviewed_at": null,
+  "spec_path": ".flow/specs/fn-71.md",
+  "status": "done",
+  "title": "Hindsight learning and shared knowledge",
+  "updated_at": "2026-10-06T21:15:55.805947Z"
+}

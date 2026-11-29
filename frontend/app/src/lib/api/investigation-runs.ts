@@ -301,6 +301,7 @@ export function useReviewOutcome(issueId: string) {
       note?: string | null;
     }) => reviewOutcome(investigationId, { verdict, note }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["knowledge"] });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.issues.investigationRuns(issueId),
       });

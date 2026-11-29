@@ -27,6 +27,7 @@ from uuid import UUID
 
 from cryptography.fernet import Fernet
 from temporalio.client import Client
+from temporalio.exceptions import WorkflowAlreadyStartedError
 from temporalio.worker import Worker
 
 from dataing.adapters.context import ContextEngine
@@ -35,11 +36,13 @@ from dataing.adapters.datasource.base import BaseAdapter
 from dataing.adapters.db.app_db import AppDatabase
 from dataing.adapters.db.issue_threads import IssueThreadRepository
 from dataing.adapters.investigation.pattern_adapter import InMemoryPatternRepository
+from dataing.adapters.memory.hindsight import HindsightMemoryIndex
 from dataing.agents import AgentClient
 from dataing.agents.chat import build_brief_agent, build_chat_agent, build_chat_model
 from dataing.config import settings
 from dataing.core.issue_chat import InvestigationStatusReader
 from dataing.core.snapshot_store import LocalSnapshotStore
+from dataing.services.memory import MemoryService
 from dataing.telemetry import configure_logging
 from dataing.temporal.activities import (
     make_capture_snapshot_activity,
@@ -58,6 +61,7 @@ from dataing.temporal.activities.agent_turn import (
     make_run_agent_turn_activity,
     make_run_brief_draft_activity,
 )
+from dataing.temporal.activities.memory import make_memory_activities
 from dataing.temporal.activities.publish_outcome import make_publish_investigation_outcome_activity
 from dataing.temporal.activities.steering import (
     formulate_hypothesis,
@@ -70,6 +74,7 @@ from dataing.temporal.workflows import (
     InvestigationWorkflow,
     IssueThreadWorkflow,
 )
+from dataing.temporal.workflows.memory_learning import MemoryLearningWorkflow
 
 logger = logging.getLogger(__name__)
 
@@ -273,8 +278,15 @@ def create_activities(deps: dict[str, Any]) -> list[Any]:
     # Get encryption key from environment
     encryption_key = os.getenv("DATADR_ENCRYPTION_KEY") or os.getenv("ENCRYPTION_KEY")
     datasources = TenantAdapterCache(app_db, encryption_key)
+    memory = MemoryService(
+        app_db,
+        HindsightMemoryIndex(settings.hindsight_url, settings.hindsight_api_key)
+        if settings.hindsight_url
+        else None,
+    )
 
     activities = [
+        *make_memory_activities(memory),
         # Snapshot capture (fire-and-forget)
         make_capture_snapshot_activity(snapshot_store=snapshot_store),
         # Context and pattern activities
@@ -305,6 +317,7 @@ def create_activities(deps: dict[str, Any]) -> list[Any]:
             app_db=app_db,
             agent_factory=_chat_agent_factory(),
             investigation_status=deps.get("investigation_status"),
+            memory_service=memory,
         ),
         make_run_brief_draft_activity(app_db=app_db, agent_factory=_brief_agent_factory()),
         make_mark_turn_failed_activity(app_db=app_db),
@@ -346,7 +359,12 @@ async def run_worker() -> None:
     worker = Worker(
         client,
         task_queue=settings.TEMPORAL_TASK_QUEUE,
-        workflows=[InvestigationWorkflow, EvaluateHypothesisWorkflow, IssueThreadWorkflow],
+        workflows=[
+            InvestigationWorkflow,
+            EvaluateHypothesisWorkflow,
+            IssueThreadWorkflow,
+            MemoryLearningWorkflow,
+        ],
         activities=activities,
         workflow_runner=workflow_runner(),
         max_concurrent_activities=MAX_CONCURRENT_ACTIVITIES,
@@ -354,6 +372,15 @@ async def run_worker() -> None:
     )
 
     try:
+        if settings.hindsight_url:
+            try:
+                await client.start_workflow(
+                    MemoryLearningWorkflow.run,
+                    id="dataing-memory-learning",
+                    task_queue=settings.TEMPORAL_TASK_QUEUE,
+                )
+            except WorkflowAlreadyStartedError:
+                pass
         await worker.run()
     finally:
         # Cleanup

@@ -12,6 +12,7 @@ import {
   LogOut,
   Shield,
   CircleDot,
+  BookOpen,
 } from "lucide-react";
 
 import {
@@ -68,6 +69,11 @@ const mainNavItems = [
     title: "Usage",
     url: "/usage",
     icon: BarChart3,
+  },
+  {
+    title: "Knowledge",
+    url: "/knowledge",
+    icon: BookOpen,
   },
   {
     title: "Notifications",

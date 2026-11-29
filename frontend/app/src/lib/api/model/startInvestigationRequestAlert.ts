@@ -5,5 +5,6 @@
  * Autonomous Data Quality Investigation
  * OpenAPI spec version: 2.0.0
  */
+import type { AnomalyAlert } from "./anomalyAlert";
 
-export type StartInvestigationRequestAlert = { [key: string]: unknown };
+export type StartInvestigationRequestAlert = AnomalyAlert | null;

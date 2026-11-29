@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from dataing.adapters.db.app_db import AppDatabase
 from dataing.adapters.db.issues import get_run, record_issue_event
+from dataing.adapters.db.memory_repository import KnowledgeConflict, MemoryRepository
 from dataing.adapters.investigation_feedback import EventType, InvestigationFeedbackAdapter
 from dataing.entrypoints.api.deps import get_app_db, get_feedback_adapter
 from dataing.entrypoints.api.middleware.auth import ApiKeyContext, require_scope
@@ -48,34 +49,14 @@ async def review_outcome(
     feedback: FeedbackDep,
 ) -> InvestigationRunResponse:
     """Confirm or reject the root cause an issue's investigation reached."""
-    run = await db.fetch_one(
-        """
-        SELECT r.id, r.issue_id, inv.outcome
-        FROM issue_investigation_runs r
-        JOIN issues i ON i.id = r.issue_id
-        JOIN investigations inv ON inv.id = r.investigation_id
-        WHERE r.investigation_id = $1 AND i.tenant_id = $2
-        """,
-        investigation_id,
-        auth.tenant_id,
-    )
-    if run is None:
-        raise HTTPException(status_code=404, detail="Investigation run not found")
-    if run["outcome"] is None:
-        raise HTTPException(status_code=409, detail="The investigation has no outcome yet")
-
-    await db.execute(
-        """
-        UPDATE issue_investigation_runs
-        SET outcome_verdict = $2, outcome_note = $3,
-            outcome_reviewed_by = $4, outcome_reviewed_at = NOW()
-        WHERE id = $1
-        """,
-        run["id"],
-        body.verdict,
-        body.note,
-        auth.user_id,
-    )
+    try:
+        run = await MemoryRepository(db).review_outcome(
+            auth.tenant_id, investigation_id, auth.user_id, body.verdict, body.note,
+        )
+    except KnowledgeConflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
     updated = await get_run(db, run["id"])
     assert updated is not None
 

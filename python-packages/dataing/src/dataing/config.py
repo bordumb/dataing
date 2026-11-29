@@ -76,6 +76,10 @@ class Settings:
         # Investigation engine: "temporal" (durable workflow execution)
         self.INVESTIGATION_ENGINE = os.getenv("INVESTIGATION_ENGINE", "temporal")
 
+        # Optional memory search. Reviewed canonical knowledge works without it.
+        self.hindsight_url = os.getenv("HINDSIGHT_URL", "").strip()
+        self.hindsight_api_key = os.getenv("HINDSIGHT_API_KEY", "")
+
         # GitHub OAuth settings for git integration
         self.github_client_id = os.getenv("GITHUB_CLIENT_ID", "")
         self.github_client_secret = os.getenv("GITHUB_CLIENT_SECRET", "")

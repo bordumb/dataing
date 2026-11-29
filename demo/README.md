@@ -13,6 +13,8 @@ just demo
 # 2. Start all services via Docker Compose
 # 3. Seed demo user/org for login
 # 4. Start DuckDB server with fixtures on port 5433
+# 5. Connect the E-Commerce Demo datasource and seed reviewed knowledge
+# 6. Enable Hindsight automatically when an extraction provider key is configured
 ```
 
 ## Demo Workflow
@@ -23,7 +25,8 @@ After running `just demo`:
    - Email: `demo@dataing.io`
    - Password: `demo123456` <!-- pragma: allowlist secret -->
 
-2. **Add DuckDB datasource** via the UI (Datasources page)
+2. **Open the connected E-Commerce Demo datasource** (Datasources page).
+   Its six fixture tables are registered automatically. For another connection, use:
    - Type: PostgreSQL (pg_duckdb - real PostgreSQL with DuckDB)
    - Host: `duckdb`
    - Port: `5432` (internal Docker port)
@@ -34,6 +37,45 @@ After running `just demo`:
    Note: Use port 5433 when connecting from outside Docker (e.g., `psql -h localhost -p 5433 -U demo -d demo`)
 
 3. **Run an investigation** on the connected datasource
+
+## Learning demo
+
+Open **Knowledge** in the sidebar, or **orders → Knowledge** on the dataset page.
+The demo seeds a reviewed dataset business rule, an organization playbook, a private
+Data Team playbook, and a synthetic fixture lesson awaiting review. These examples are
+labeled as demo knowledge. Approve the proposal to make it reusable; confirm a completed
+shared investigation to propose a new lesson from its actual outcome.
+
+New investigations use approved dataset and organization knowledge. Private scratch
+conversations can also use the asker's team knowledge. Source references show the exact
+reviewed snippets supplied to the agent. Draft lessons are excluded until approved.
+
+`just demo` automatically starts Hindsight and its separate persistent database when
+`ANTHROPIC_API_KEY` is configured (the default extraction provider is Anthropic).
+Set `HINDSIGHT_LLM_API_KEY` to use a separate extraction key. For another provider, set
+`HINDSIGHT_LLM_PROVIDER`, `HINDSIGHT_LLM_MODEL`, and `HINDSIGHT_LLM_API_KEY` together.
+Hindsight extraction and summaries use that provider's API. The first startup downloads
+the Hindsight image and its local embedding models; indexing continues in the background.
+The Knowledge page reports pending or delayed search updates.
+After those updates are delivered, run `just demo-verify` to check the authenticated
+knowledge APIs and the actual dataset retrieval path in the running API container.
+
+- `DEMO_LEARNING=1 just demo` requires configured semantic search and fails early if
+  its provider key is missing.
+- `DEMO_LEARNING=0 just demo` uses the canonical library and lexical retrieval.
+- Set `HINDSIGHT_URL` (and `HINDSIGHT_API_KEY` if required) to use an existing external
+  instance; the local Hindsight service is then unnecessary.
+
+Schema migrations run before seeding, and seeding completes before the API and worker
+start. Startup waits for the application services' health checks. Restarts preserve edits,
+approvals, dismissals, withdrawals, review history, and indexed documents. Existing
+datasources are preserved; the demo connection only becomes the default if none exists.
+If signing/encryption keys are absent, startup generates shared local keys in the ignored,
+private `.env.demo-secrets` file. Keep that file while keeping demo database volumes.
+`just demo-stop` stops the learning services too; `just demo-clean` removes their volumes.
+
+See [the architecture guide](../docs/architecture/hindsight-learning.md) for hierarchy,
+permissions, delivery retries, and rebuilding the search projection.
 
 ## Fixtures
 

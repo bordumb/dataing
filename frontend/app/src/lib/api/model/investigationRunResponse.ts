@@ -9,6 +9,7 @@ import type { InvestigationRunResponseApprovalStatus } from "./investigationRunR
 import type { InvestigationRunResponseBrief } from "./investigationRunResponseBrief";
 import type { InvestigationRunResponseCompletedAt } from "./investigationRunResponseCompletedAt";
 import type { InvestigationRunResponseConfidence } from "./investigationRunResponseConfidence";
+import type { InvestigationRunResponseError } from "./investigationRunResponseError";
 import type { InvestigationRunResponseOutcomeNote } from "./investigationRunResponseOutcomeNote";
 import type { InvestigationRunResponseOutcomeReviewedAt } from "./investigationRunResponseOutcomeReviewedAt";
 import type { InvestigationRunResponseOutcomeReviewedBy } from "./investigationRunResponseOutcomeReviewedBy";
@@ -27,10 +28,12 @@ export interface InvestigationRunResponse {
   completed_at: InvestigationRunResponseCompletedAt;
   confidence: InvestigationRunResponseConfidence;
   created_at: string;
+  error?: InvestigationRunResponseError;
   execution_profile: string;
   id: string;
   investigation_id: string;
   issue_id: string;
+  number: number;
   outcome_note?: InvestigationRunResponseOutcomeNote;
   outcome_reviewed_at?: InvestigationRunResponseOutcomeReviewedAt;
   outcome_reviewed_by?: InvestigationRunResponseOutcomeReviewedBy;
@@ -38,6 +41,7 @@ export interface InvestigationRunResponse {
   parent_run_id: InvestigationRunResponseParentRunId;
   root_cause_tag: InvestigationRunResponseRootCauseTag;
   source_thread_id: InvestigationRunResponseSourceThreadId;
+  status: string;
   synthesis_summary: InvestigationRunResponseSynthesisSummary;
   trigger_type: string;
 }

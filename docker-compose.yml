@@ -141,6 +141,8 @@ services:
       # Model overrides; unset, dataing.config's defaults apply
       LLM_MODEL: ${LLM_MODEL:-}
       CHAT_AGENT_MODEL: ${CHAT_AGENT_MODEL:-}
+      HINDSIGHT_URL: ${HINDSIGHT_URL:-}
+      HINDSIGHT_API_KEY: ${HINDSIGHT_API_KEY:-}
     ports:
       - "8000:8000"
     depends_on:
@@ -181,6 +183,8 @@ services:
       # Model overrides; unset, dataing.config's defaults apply
       LLM_MODEL: ${LLM_MODEL:-}
       CHAT_AGENT_MODEL: ${CHAT_AGENT_MODEL:-}
+      HINDSIGHT_URL: ${HINDSIGHT_URL:-}
+      HINDSIGHT_API_KEY: ${HINDSIGHT_API_KEY:-}
     depends_on:
       db-migrate:
         condition: service_completed_successfully
@@ -217,6 +221,43 @@ services:
     restart: unless-stopped
 
   # ===========================================================================
+  # Learning (optional: HINDSIGHT_URL=http://hindsight:8888, --profile learning)
+  # Own database and migrations; no API or control plane ports exposed publicly.
+  # ===========================================================================
+  hindsight-postgres:
+    image: pgvector/pgvector:pg16
+    profiles: ["learning"]
+    environment:
+      POSTGRES_DB: hindsight
+      POSTGRES_USER: hindsight
+      POSTGRES_PASSWORD: ${HINDSIGHT_DB_PASSWORD:-hindsight-local}
+    volumes:
+      - hindsight-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hindsight -d hindsight"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  hindsight:
+    image: ${HINDSIGHT_IMAGE:-ghcr.io/vectorize-io/hindsight:0.10.2}
+    profiles: ["learning"]
+    shm_size: "1gb"
+    environment:
+      HINDSIGHT_API_DATABASE_URL: postgresql://hindsight:${HINDSIGHT_DB_PASSWORD:-hindsight-local}@hindsight-postgres:5432/hindsight
+      HINDSIGHT_API_LLM_PROVIDER: ${HINDSIGHT_LLM_PROVIDER:-anthropic}
+      HINDSIGHT_API_LLM_API_KEY: ${HINDSIGHT_LLM_API_KEY:-}
+      HINDSIGHT_API_LLM_MODEL: ${HINDSIGHT_LLM_MODEL:-claude-sonnet-4-6}
+      HINDSIGHT_API_WORKER_ID: dataing-hindsight
+    expose:
+      - "8888"
+    depends_on:
+      hindsight-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ===========================================================================
   # Observability (optional, enable with --profile observability)
   # ===========================================================================
   otel-collector:
@@ -250,3 +291,4 @@ services:
 volumes:
   dataing-pgdata:
   dataing-redis:
+  hindsight-pgdata:

@@ -1,0 +1,14 @@
+{
+  "assignee": "bordumbb@gmail.com",
+  "claim_note": "",
+  "claimed_at": "2026-10-06T22:46:48.639616Z",
+  "created_at": "2026-10-06T22:46:29.309653Z",
+  "depends_on": [],
+  "epic": "fn-72",
+  "id": "fn-72.1",
+  "priority": null,
+  "spec_path": ".flow/tasks/fn-72.1.md",
+  "status": "in_progress",
+  "title": "Wire and verify learning in just demo",
+  "updated_at": "2026-10-06T22:46:48.639761Z"
+}

@@ -4,6 +4,7 @@
 # This extends the base docker-compose.yml to add:
 # - DuckDB server (pg_duckdb) with pre-loaded fixtures on port 5433
 # - Seed migrations for demo user/org authentication
+# - Fixture datasource and reviewed knowledge, seeded through Dataing's review flow
 #
 # Demo workflow:
 #   1. Login at http://localhost:3000 with demo@dataing.io / demo123456
@@ -13,6 +14,44 @@
 #   3. Run investigation on the connected datasource
 
 services:
+  demo-seed:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.backend
+    command: ["python", "-m", "dataing.demo.learning"]
+    environment:
+      APP_DATABASE_URL: postgresql://dataing:${POSTGRES_PASSWORD:-dataing}@postgres:5432/dataing
+      DATADR_ENCRYPTION_KEY: ${DATADR_ENCRYPTION_KEY:-}
+    volumes:
+      - ./demo/fixtures/null_spike/manifest.json:/demo-manifest.json:ro
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      duckdb:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    depends_on:
+      demo-seed:
+        condition: service_completed_successfully
+
+  worker:
+    depends_on:
+      demo-seed:
+        condition: service_completed_successfully
+
+  hindsight:
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8888/health/ready', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+    environment:
+      # Reuse the existing demo provider key; an explicit extraction key wins.
+      HINDSIGHT_API_LLM_API_KEY: ${HINDSIGHT_LLM_API_KEY:-${ANTHROPIC_API_KEY:-}}
+
   # Demo PostgreSQL with DuckDB integration for analytics
   # Uses pg_duckdb extension - real PostgreSQL with DuckDB query engine
   # https://github.com/duckdb/pg_duckdb
@@ -44,3 +83,6 @@ services:
 
 volumes:
   demo-duckdb-data:
+
+x-demo-learning: ${DEMO_LEARNING:-auto}
+x-demo-hindsight-key: ${HINDSIGHT_LLM_API_KEY:-}

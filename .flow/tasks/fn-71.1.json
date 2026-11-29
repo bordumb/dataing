@@ -1,0 +1,21 @@
+{
+  "assignee": "bordumbb@gmail.com",
+  "claim_note": "",
+  "claimed_at": "2026-10-06T20:48:50.007476Z",
+  "created_at": "2026-10-06T20:48:48.964506Z",
+  "depends_on": [],
+  "epic": "fn-71",
+  "evidence": {
+    "commits": [],
+    "prs": [],
+    "tests": [
+      "Python compileall and targeted Ruff checks"
+    ]
+  },
+  "id": "fn-71.1",
+  "priority": null,
+  "spec_path": ".flow/tasks/fn-71.1.md",
+  "status": "done",
+  "title": "Canonical scoped knowledge and review APIs",
+  "updated_at": "2026-10-06T21:12:04.656212Z"
+}

@@ -74,6 +74,7 @@ export interface SteerProposal {
 
 /** Payload of an agent_reply; other kinds carry their own shapes. */
 export interface AgentReplyPayload {
+  knowledge_sources?: import("./knowledge").KnowledgeSource[];
   tool_calls?: ToolCall[];
   proposals?: SteerProposal[];
   usage?: Record<string, unknown>;

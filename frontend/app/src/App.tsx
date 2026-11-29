@@ -32,6 +32,7 @@ import { DatasetListPage, DatasetDetailPage } from "@/features/datasets";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { DatasourceCredentialsPage } from "@/features/settings/datasource-credentials-page";
 import { UsagePage } from "@/features/usage/usage-page";
+import { KnowledgePage } from "@/features/memory/knowledge-page";
 import { NotificationsPage } from "@/features/notifications";
 import { AdminRoute } from "@/features/admin";
 import { IssueList, IssueCreate, IssueWorkspace } from "@/features/issues";
@@ -211,6 +212,14 @@ function AppWithEntitlements() {
                     element={
                       <FeatureErrorBoundary feature="usage">
                         <UsagePage />
+                      </FeatureErrorBoundary>
+                    }
+                  />
+                  <Route
+                    path="knowledge"
+                    element={
+                      <FeatureErrorBoundary feature="knowledge">
+                        <KnowledgePage />
                       </FeatureErrorBoundary>
                     }
                   />

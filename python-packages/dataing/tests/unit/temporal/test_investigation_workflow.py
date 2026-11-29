@@ -1,8 +1,8 @@
 """Unit tests for how InvestigationWorkflow hands failed evaluations to synthesis.
 
 Runs the real parent workflow, child workflows, and query/synthesis activities
-in-process via fixtures.temporal. Context, pattern, hypothesis-generation and
-evidence-chain activities are stubbed.
+in-process via fixtures.temporal. Context, pattern, knowledge recall, hypothesis
+generation, and evidence-chain activities are stubbed.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Collection
 
 import pytest
+from fixtures.investigation_env import recall_investigation_knowledge
 from fixtures.temporal import FakeAgent, FakeDatasource, InProcessTemporal, sql_for
 from temporalio.exceptions import ApplicationError
 
@@ -75,6 +76,7 @@ async def _investigate(
     temporal = InProcessTemporal(
         gather_context,
         check_patterns,
+        recall_investigation_knowledge,
         generate_hypotheses,
         finalize_evidence_chain,
         make_generate_query_activity(adapter=agent),

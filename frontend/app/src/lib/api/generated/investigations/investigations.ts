@@ -22,13 +22,24 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AdoptTestApiV1InvestigationsTestsAdoptPost200,
+  BodyImportSnapshotArchiveApiV1InvestigationsImportPost,
   CancelInvestigationResponse,
   ChainVerificationResponse,
+  CodifyRequest,
+  CodifyResponse,
+  GetRecentCatchesApiV1InvestigationsTestsCatchesGetParams,
+  GetTestTrackingStatsApiV1InvestigationsTestsStatsGetParams,
   HTTPValidationError,
+  ImportSnapshotResponse,
   InvestigationListItem,
   InvestigationRunResponse,
   InvestigationStateResponse,
   OutcomeReview,
+  RecentCatchResponse,
+  RecordTestRunApiV1InvestigationsTestsRunPost200,
+  SnapshotCheckpointParam,
+  SnapshotListResponse,
   StartInvestigationRequest,
   StartInvestigationResponse,
   SteerCreate,
@@ -36,6 +47,9 @@ import type {
   SteerResponse,
   StreamEventsApiV1InvestigationsInvestigationIdEventsGetParams,
   TemporalStatusResponse,
+  TestAdoptionRequest,
+  TestRunResultRequest,
+  TestTrackingStatsResponse,
 } from "../../model";
 
 import { customInstance } from "../../client";
@@ -217,19 +231,11 @@ export function useListInvestigationsApiV1InvestigationsGet<
 }
 
 /**
- * Start a new investigation for an alert.
+ * Start an investigation, in an issue.
  *
- * Creates a new investigation with Temporal workflow for durable execution.
- *
- * Args:
- *     http_request: The HTTP request for accessing app state.
- *     request: The investigation request containing alert data.
- *     auth: Authentication context from API key/JWT.
- *     db: Application database.
- *     temporal_client: Temporal client for durable execution.
- *
- * Returns:
- *     StartInvestigationResponse with investigation and branch IDs.
+ * Without issue_id this opens the issue: titled with the symptom, attributed to the
+ * caller, or to dataing for an API key without a person. The run's card is in the
+ * issue's thread and its outcome is written back there.
  * @summary Start Investigation
  */
 export const startInvestigationApiV1InvestigationsPost = (
@@ -464,6 +470,7 @@ export const useCancelInvestigationApiV1InvestigationsInvestigationIdCancelPost 
  * Args:
  *     investigation_id: UUID of the investigation.
  *     auth: Authentication context from API key/JWT.
+ *     db: Application database, for the run's issue, number, brief and outcome.
  *     temporal_client: Temporal client for durable execution.
  *
  * Returns:
@@ -957,6 +964,825 @@ export function useVerifyInvestigationApiV1InvestigationsInvestigationIdVerifyGe
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+/**
+ * Generate regression tests from an investigation's synthesis.
+ *
+ * Extracts testable assertions from the investigation synthesis and renders
+ * them to the specified format (Great Expectations, dbt, Soda, or SQL). A root
+ * cause qualifies once a person confirms it, or on its own at 60% confidence;
+ * a rejected one never does.
+ *
+ * Args:
+ *     investigation_id: UUID of the investigation.
+ *     request: Codify request with output format.
+ *     auth: Authentication context from API key/JWT.
+ *     db: Application database, for the run's review and test tracking.
+ *     temporal_client: Temporal client for durable execution.
+ *
+ * Returns:
+ *     CodifyResponse with rendered test content.
+ *
+ * Raises:
+ *     HTTPException: If investigation not found or no synthesis available.
+ * @summary Codify Investigation
+ */
+export const codifyInvestigationApiV1InvestigationsInvestigationIdCodifyPost = (
+  investigationId: string,
+  codifyRequest: CodifyRequest,
+  signal?: AbortSignal,
+) => {
+  return customInstance<CodifyResponse>({
+    url: `/api/v1/investigations/${investigationId}/codify`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: codifyRequest,
+    signal,
+  });
+};
+
+export const getCodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationKey =
+  () =>
+    [
+      "codifyInvestigationApiV1InvestigationsInvestigationIdCodifyPost",
+    ] as const;
+
+export const getCodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationOptions =
+  <TError = HTTPValidationError, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof codifyInvestigationApiV1InvestigationsInvestigationIdCodifyPost
+        >
+      >,
+      TError,
+      CodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationVariables,
+      TContext
+    >;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof codifyInvestigationApiV1InvestigationsInvestigationIdCodifyPost
+      >
+    >,
+    TError,
+    CodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationKey();
+    const { mutation: mutationOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey } };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof codifyInvestigationApiV1InvestigationsInvestigationIdCodifyPost
+        >
+      >,
+      CodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationVariables
+    > = (props) => {
+      const { investigationId, data } = props ?? {};
+
+      return codifyInvestigationApiV1InvestigationsInvestigationIdCodifyPost(
+        investigationId,
+        data,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof codifyInvestigationApiV1InvestigationsInvestigationIdCodifyPost
+      >
+    >
+  >;
+export type CodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationBody =
+  CodifyRequest;
+export type CodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationError =
+  HTTPValidationError;
+export type CodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationVariables =
+  { investigationId: string; data: CodifyRequest };
+
+/**
+ * @summary Codify Investigation
+ */
+export const useCodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPost =
+  <TError = HTTPValidationError, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof codifyInvestigationApiV1InvestigationsInvestigationIdCodifyPost
+          >
+        >,
+        TError,
+        CodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationVariables,
+        TContext
+      >;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof codifyInvestigationApiV1InvestigationsInvestigationIdCodifyPost
+      >
+    >,
+    TError,
+    CodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCodifyInvestigationApiV1InvestigationsInvestigationIdCodifyPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+/**
+ * Get test tracking statistics.
+ *
+ * Returns metrics on tests generated, adopted, and issues caught.
+ *
+ * Args:
+ *     auth: Authentication context from API key/JWT.
+ *     db: Application database.
+ *     days: Number of days to look back.
+ *
+ * Returns:
+ *     TestTrackingStatsResponse with statistics.
+ * @summary Get Test Tracking Stats
+ */
+export const getTestTrackingStatsApiV1InvestigationsTestsStatsGet = (
+  params?: GetTestTrackingStatsApiV1InvestigationsTestsStatsGetParams,
+  signal?: AbortSignal,
+) => {
+  return customInstance<TestTrackingStatsResponse>({
+    url: `/api/v1/investigations/tests/stats`,
+    method: "GET",
+    params,
+    signal,
+  });
+};
+
+export const getGetTestTrackingStatsApiV1InvestigationsTestsStatsGetQueryKey = (
+  params?: GetTestTrackingStatsApiV1InvestigationsTestsStatsGetParams,
+) => {
+  return [
+    `/api/v1/investigations/tests/stats`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetTestTrackingStatsApiV1InvestigationsTestsStatsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet>
+    >,
+    TError = HTTPValidationError,
+  >(
+    params?: GetTestTrackingStatsApiV1InvestigationsTestsStatsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+    },
+  ) => {
+    const { query: queryOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getGetTestTrackingStatsApiV1InvestigationsTestsStatsGetQueryKey(params);
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet>
+      >
+    > = ({ signal }) =>
+      getTestTrackingStatsApiV1InvestigationsTestsStatsGet(params, signal);
+
+    return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+      Awaited<
+        ReturnType<typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet>
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type GetTestTrackingStatsApiV1InvestigationsTestsStatsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet>
+    >
+  >;
+export type GetTestTrackingStatsApiV1InvestigationsTestsStatsGetQueryError =
+  HTTPValidationError;
+
+export function useGetTestTrackingStatsApiV1InvestigationsTestsStatsGet<
+  TData = Awaited<
+    ReturnType<typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet>
+  >,
+  TError = HTTPValidationError,
+>(
+  params:
+    | undefined
+    | GetTestTrackingStatsApiV1InvestigationsTestsStatsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetTestTrackingStatsApiV1InvestigationsTestsStatsGet<
+  TData = Awaited<
+    ReturnType<typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet>
+  >,
+  TError = HTTPValidationError,
+>(
+  params?: GetTestTrackingStatsApiV1InvestigationsTestsStatsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetTestTrackingStatsApiV1InvestigationsTestsStatsGet<
+  TData = Awaited<
+    ReturnType<typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet>
+  >,
+  TError = HTTPValidationError,
+>(
+  params?: GetTestTrackingStatsApiV1InvestigationsTestsStatsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Get Test Tracking Stats
+ */
+
+export function useGetTestTrackingStatsApiV1InvestigationsTestsStatsGet<
+  TData = Awaited<
+    ReturnType<typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet>
+  >,
+  TError = HTTPValidationError,
+>(
+  params?: GetTestTrackingStatsApiV1InvestigationsTestsStatsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getTestTrackingStatsApiV1InvestigationsTestsStatsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getGetTestTrackingStatsApiV1InvestigationsTestsStatsGetQueryOptions(
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Get recent tests that caught issues.
+ *
+ * Returns a list of recent test failures (issues caught).
+ *
+ * Args:
+ *     auth: Authentication context from API key/JWT.
+ *     db: Application database.
+ *     limit: Maximum number of results.
+ *
+ * Returns:
+ *     List of recent catches.
+ * @summary Get Recent Catches
+ */
+export const getRecentCatchesApiV1InvestigationsTestsCatchesGet = (
+  params?: GetRecentCatchesApiV1InvestigationsTestsCatchesGetParams,
+  signal?: AbortSignal,
+) => {
+  return customInstance<RecentCatchResponse[]>({
+    url: `/api/v1/investigations/tests/catches`,
+    method: "GET",
+    params,
+    signal,
+  });
+};
+
+export const getGetRecentCatchesApiV1InvestigationsTestsCatchesGetQueryKey = (
+  params?: GetRecentCatchesApiV1InvestigationsTestsCatchesGetParams,
+) => {
+  return [
+    `/api/v1/investigations/tests/catches`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetRecentCatchesApiV1InvestigationsTestsCatchesGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+    >,
+    TError = HTTPValidationError,
+  >(
+    params?: GetRecentCatchesApiV1InvestigationsTestsCatchesGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+    },
+  ) => {
+    const { query: queryOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getGetRecentCatchesApiV1InvestigationsTestsCatchesGetQueryKey(params);
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+      >
+    > = ({ signal }) =>
+      getRecentCatchesApiV1InvestigationsTestsCatchesGet(params, signal);
+
+    return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+      Awaited<
+        ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type GetRecentCatchesApiV1InvestigationsTestsCatchesGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+    >
+  >;
+export type GetRecentCatchesApiV1InvestigationsTestsCatchesGetQueryError =
+  HTTPValidationError;
+
+export function useGetRecentCatchesApiV1InvestigationsTestsCatchesGet<
+  TData = Awaited<
+    ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+  >,
+  TError = HTTPValidationError,
+>(
+  params: undefined | GetRecentCatchesApiV1InvestigationsTestsCatchesGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetRecentCatchesApiV1InvestigationsTestsCatchesGet<
+  TData = Awaited<
+    ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+  >,
+  TError = HTTPValidationError,
+>(
+  params?: GetRecentCatchesApiV1InvestigationsTestsCatchesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetRecentCatchesApiV1InvestigationsTestsCatchesGet<
+  TData = Awaited<
+    ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+  >,
+  TError = HTTPValidationError,
+>(
+  params?: GetRecentCatchesApiV1InvestigationsTestsCatchesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Get Recent Catches
+ */
+
+export function useGetRecentCatchesApiV1InvestigationsTestsCatchesGet<
+  TData = Awaited<
+    ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+  >,
+  TError = HTTPValidationError,
+>(
+  params?: GetRecentCatchesApiV1InvestigationsTestsCatchesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof getRecentCatchesApiV1InvestigationsTestsCatchesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getGetRecentCatchesApiV1InvestigationsTestsCatchesGetQueryOptions(
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Mark a generated test as adopted.
+ *
+ * Call this when a test has been added to the user's project.
+ *
+ * Args:
+ *     request: Adoption request with test ID.
+ *     auth: Authentication context from API key/JWT.
+ *     db: Application database.
+ *
+ * Returns:
+ *     Status message.
+ * @summary Adopt Test
+ */
+export const adoptTestApiV1InvestigationsTestsAdoptPost = (
+  testAdoptionRequest: TestAdoptionRequest,
+  signal?: AbortSignal,
+) => {
+  return customInstance<AdoptTestApiV1InvestigationsTestsAdoptPost200>({
+    url: `/api/v1/investigations/tests/adopt`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: testAdoptionRequest,
+    signal,
+  });
+};
+
+export const getAdoptTestApiV1InvestigationsTestsAdoptPostMutationKey = () =>
+  ["adoptTestApiV1InvestigationsTestsAdoptPost"] as const;
+
+export const getAdoptTestApiV1InvestigationsTestsAdoptPostMutationOptions = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adoptTestApiV1InvestigationsTestsAdoptPost>>,
+    TError,
+    AdoptTestApiV1InvestigationsTestsAdoptPostMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adoptTestApiV1InvestigationsTestsAdoptPost>>,
+  TError,
+  AdoptTestApiV1InvestigationsTestsAdoptPostMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getAdoptTestApiV1InvestigationsTestsAdoptPostMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adoptTestApiV1InvestigationsTestsAdoptPost>>,
+    AdoptTestApiV1InvestigationsTestsAdoptPostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adoptTestApiV1InvestigationsTestsAdoptPost(data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdoptTestApiV1InvestigationsTestsAdoptPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof adoptTestApiV1InvestigationsTestsAdoptPost>>
+  >;
+export type AdoptTestApiV1InvestigationsTestsAdoptPostMutationBody =
+  TestAdoptionRequest;
+export type AdoptTestApiV1InvestigationsTestsAdoptPostMutationError =
+  HTTPValidationError;
+export type AdoptTestApiV1InvestigationsTestsAdoptPostMutationVariables = {
+  data: TestAdoptionRequest;
+};
+
+/**
+ * @summary Adopt Test
+ */
+export const useAdoptTestApiV1InvestigationsTestsAdoptPost = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adoptTestApiV1InvestigationsTestsAdoptPost>>,
+      TError,
+      AdoptTestApiV1InvestigationsTestsAdoptPostMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adoptTestApiV1InvestigationsTestsAdoptPost>>,
+  TError,
+  AdoptTestApiV1InvestigationsTestsAdoptPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAdoptTestApiV1InvestigationsTestsAdoptPostMutationOptions(options),
+    queryClient,
+  );
+};
+/**
+ * Record a test run result.
+ *
+ * Call this when a generated test has been executed.
+ *
+ * Args:
+ *     request: Test run result.
+ *     auth: Authentication context from API key/JWT.
+ *     db: Application database.
+ *
+ * Returns:
+ *     Status message.
+ * @summary Record Test Run
+ */
+export const recordTestRunApiV1InvestigationsTestsRunPost = (
+  testRunResultRequest: TestRunResultRequest,
+  signal?: AbortSignal,
+) => {
+  return customInstance<RecordTestRunApiV1InvestigationsTestsRunPost200>({
+    url: `/api/v1/investigations/tests/run`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: testRunResultRequest,
+    signal,
+  });
+};
+
+export const getRecordTestRunApiV1InvestigationsTestsRunPostMutationKey = () =>
+  ["recordTestRunApiV1InvestigationsTestsRunPost"] as const;
+
+export const getRecordTestRunApiV1InvestigationsTestsRunPostMutationOptions = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordTestRunApiV1InvestigationsTestsRunPost>>,
+    TError,
+    RecordTestRunApiV1InvestigationsTestsRunPostMutationVariables,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordTestRunApiV1InvestigationsTestsRunPost>>,
+  TError,
+  RecordTestRunApiV1InvestigationsTestsRunPostMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getRecordTestRunApiV1InvestigationsTestsRunPostMutationKey();
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordTestRunApiV1InvestigationsTestsRunPost>>,
+    RecordTestRunApiV1InvestigationsTestsRunPostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return recordTestRunApiV1InvestigationsTestsRunPost(data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordTestRunApiV1InvestigationsTestsRunPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof recordTestRunApiV1InvestigationsTestsRunPost>>
+  >;
+export type RecordTestRunApiV1InvestigationsTestsRunPostMutationBody =
+  TestRunResultRequest;
+export type RecordTestRunApiV1InvestigationsTestsRunPostMutationError =
+  HTTPValidationError;
+export type RecordTestRunApiV1InvestigationsTestsRunPostMutationVariables = {
+  data: TestRunResultRequest;
+};
+
+/**
+ * @summary Record Test Run
+ */
+export const useRecordTestRunApiV1InvestigationsTestsRunPost = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordTestRunApiV1InvestigationsTestsRunPost>>,
+      TError,
+      RecordTestRunApiV1InvestigationsTestsRunPostMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordTestRunApiV1InvestigationsTestsRunPost>>,
+  TError,
+  RecordTestRunApiV1InvestigationsTestsRunPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRecordTestRunApiV1InvestigationsTestsRunPostMutationOptions(options),
+    queryClient,
+  );
+};
 /**
  * Get the status of an investigation.
  *
@@ -1470,7 +2296,6 @@ export function useStreamUpdatesApiV1InvestigationsInvestigationIdStreamGet<
  *     request: FastAPI request object.
  *     investigation_id: UUID of the investigation.
  *     auth: Authentication context from API key/JWT.
- *     db: Application database.
  *     temporal_client: Temporal client for status polling.
  *     last_event_id: Optional sequence number to resume from.
  *
@@ -1725,6 +2550,923 @@ export function useStreamEventsApiV1InvestigationsInvestigationIdEventsGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+/**
+ * List available snapshots for an investigation.
+ *
+ * Args:
+ *     investigation_id: UUID of the investigation.
+ *     auth: Authentication context from API key/JWT.
+ *     db: Application database.
+ *
+ * Returns:
+ *     SnapshotListResponse with list of available snapshots.
+ *
+ * Raises:
+ *     HTTPException: If investigation not found or access denied.
+ * @summary List Snapshots
+ */
+export const listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet = (
+  investigationId: string,
+  signal?: AbortSignal,
+) => {
+  return customInstance<SnapshotListResponse>({
+    url: `/api/v1/investigations/${investigationId}/snapshots`,
+    method: "GET",
+    signal,
+  });
+};
+
+export const getListSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGetQueryKey =
+  (investigationId: string) => {
+    return [`/api/v1/investigations/${investigationId}/snapshots`] as const;
+  };
+
+export const getListSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+      >
+    >,
+    TError = HTTPValidationError,
+  >(
+    investigationId: string,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+    },
+  ) => {
+    const { query: queryOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGetQueryKey(
+        investigationId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+        >
+      >
+    > = ({ signal }) =>
+      listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet(
+        investigationId,
+        signal,
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: investigationId !== null && investigationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type ListSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+      >
+    >
+  >;
+export type ListSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGetQueryError =
+  HTTPValidationError;
+
+export function useListSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary List Snapshots
+ */
+
+export function useListSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getListSnapshotsApiV1InvestigationsInvestigationIdSnapshotsGetQueryOptions(
+      investigationId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Download a snapshot for local hydration.
+ *
+ * Supports streaming response for large snapshots and optional gzip compression.
+ *
+ * Args:
+ *     investigation_id: UUID of the investigation.
+ *     checkpoint: The checkpoint to download (start, hypothesis_generated, etc).
+ *     auth: Authentication context from API key/JWT.
+ *     snapshot_store: Snapshot storage backend.
+ *     accept_encoding: Accept-Encoding header for compression.
+ *
+ * Returns:
+ *     StreamingResponse with snapshot data.
+ *
+ * Raises:
+ *     HTTPException: If investigation not found, access denied, or snapshot missing.
+ * @summary Download Snapshot
+ */
+export const downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet =
+  (
+    investigationId: string,
+    checkpoint: SnapshotCheckpointParam,
+    signal?: AbortSignal,
+  ) => {
+    return customInstance<unknown>({
+      url: `/api/v1/investigations/${investigationId}/snapshots/${checkpoint}`,
+      method: "GET",
+      signal,
+    });
+  };
+
+export const getDownloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGetQueryKey =
+  (investigationId: string, checkpoint: SnapshotCheckpointParam) => {
+    return [
+      `/api/v1/investigations/${investigationId}/snapshots/${checkpoint}`,
+    ] as const;
+  };
+
+export const getDownloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+      >
+    >,
+    TError = HTTPValidationError,
+  >(
+    investigationId: string,
+    checkpoint: SnapshotCheckpointParam,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+    },
+  ) => {
+    const { query: queryOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getDownloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGetQueryKey(
+        investigationId,
+        checkpoint,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+        >
+      >
+    > = ({ signal }) =>
+      downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet(
+        investigationId,
+        checkpoint,
+        signal,
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        investigationId !== null &&
+        investigationId !== undefined &&
+        checkpoint !== null &&
+        checkpoint !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type DownloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+      >
+    >
+  >;
+export type DownloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGetQueryError =
+  HTTPValidationError;
+
+export function useDownloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  checkpoint: SnapshotCheckpointParam,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useDownloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  checkpoint: SnapshotCheckpointParam,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useDownloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  checkpoint: SnapshotCheckpointParam,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Download Snapshot
+ */
+
+export function useDownloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  checkpoint: SnapshotCheckpointParam,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getDownloadSnapshotApiV1InvestigationsInvestigationIdSnapshotsCheckpointGetQueryOptions(
+      investigationId,
+      checkpoint,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Download investigation as a snapshot tar.gz archive.
+ *
+ * Generates a compressed archive containing all evidence, lineage,
+ * and metadata needed to replay the investigation.
+ *
+ * Args:
+ *     investigation_id: UUID of the investigation.
+ *     auth: Authentication context from API key/JWT.
+ *     db: Application database.
+ *     temporal_client: Temporal client for durable execution.
+ *
+ * Returns:
+ *     StreamingResponse with tar.gz archive.
+ *
+ * Raises:
+ *     HTTPException: If investigation not found or not complete.
+ * @summary Export Snapshot Archive
+ */
+export const exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet =
+  (investigationId: string, signal?: AbortSignal) => {
+    return customInstance<unknown>({
+      url: `/api/v1/investigations/${investigationId}/snapshot`,
+      method: "GET",
+      signal,
+    });
+  };
+
+export const getExportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGetQueryKey =
+  (investigationId: string) => {
+    return [`/api/v1/investigations/${investigationId}/snapshot`] as const;
+  };
+
+export const getExportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+      >
+    >,
+    TError = HTTPValidationError,
+  >(
+    investigationId: string,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+    },
+  ) => {
+    const { query: queryOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getExportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGetQueryKey(
+        investigationId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+        >
+      >
+    > = ({ signal }) =>
+      exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet(
+        investigationId,
+        signal,
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: investigationId !== null && investigationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type ExportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+      >
+    >
+  >;
+export type ExportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGetQueryError =
+  HTTPValidationError;
+
+export function useExportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet<
+  TData = Awaited<
+    ReturnType<
+      typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useExportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet<
+  TData = Awaited<
+    ReturnType<
+      typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useExportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet<
+  TData = Awaited<
+    ReturnType<
+      typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Export Snapshot Archive
+ */
+
+export function useExportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet<
+  TData = Awaited<
+    ReturnType<
+      typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+    >
+  >,
+  TError = HTTPValidationError,
+>(
+  investigationId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof exportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getExportSnapshotArchiveApiV1InvestigationsInvestigationIdSnapshotGetQueryOptions(
+      investigationId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Import a snapshot archive as a replayed investigation.
+ *
+ * Validates the archive and creates a new investigation marked as a replay.
+ *
+ * Args:
+ *     auth: Authentication context from API key/JWT.
+ *     db: Application database.
+ *     file: The uploaded tar.gz file.
+ *
+ * Returns:
+ *     ImportSnapshotResponse with new investigation ID.
+ *
+ * Raises:
+ *     HTTPException: If file is invalid or too large.
+ * @summary Import Snapshot Archive
+ */
+export const importSnapshotArchiveApiV1InvestigationsImportPost = (
+  bodyImportSnapshotArchiveApiV1InvestigationsImportPost: BodyImportSnapshotArchiveApiV1InvestigationsImportPost,
+  signal?: AbortSignal,
+) => {
+  const formData = new FormData();
+  formData.append(
+    `file`,
+    bodyImportSnapshotArchiveApiV1InvestigationsImportPost.file,
+  );
+
+  return customInstance<ImportSnapshotResponse>({
+    url: `/api/v1/investigations/import`,
+    method: "POST",
+    headers: { "Content-Type": "multipart/form-data" },
+    data: formData,
+    signal,
+  });
+};
+
+export const getImportSnapshotArchiveApiV1InvestigationsImportPostMutationKey =
+  () => ["importSnapshotArchiveApiV1InvestigationsImportPost"] as const;
+
+export const getImportSnapshotArchiveApiV1InvestigationsImportPostMutationOptions =
+  <TError = HTTPValidationError, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof importSnapshotArchiveApiV1InvestigationsImportPost>
+      >,
+      TError,
+      ImportSnapshotArchiveApiV1InvestigationsImportPostMutationVariables,
+      TContext
+    >;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof importSnapshotArchiveApiV1InvestigationsImportPost>
+    >,
+    TError,
+    ImportSnapshotArchiveApiV1InvestigationsImportPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getImportSnapshotArchiveApiV1InvestigationsImportPostMutationKey();
+    const { mutation: mutationOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey } };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof importSnapshotArchiveApiV1InvestigationsImportPost>
+      >,
+      ImportSnapshotArchiveApiV1InvestigationsImportPostMutationVariables
+    > = (props) => {
+      const { data } = props ?? {};
+
+      return importSnapshotArchiveApiV1InvestigationsImportPost(data);
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ImportSnapshotArchiveApiV1InvestigationsImportPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof importSnapshotArchiveApiV1InvestigationsImportPost>
+    >
+  >;
+export type ImportSnapshotArchiveApiV1InvestigationsImportPostMutationBody =
+  BodyImportSnapshotArchiveApiV1InvestigationsImportPost;
+export type ImportSnapshotArchiveApiV1InvestigationsImportPostMutationError =
+  HTTPValidationError;
+export type ImportSnapshotArchiveApiV1InvestigationsImportPostMutationVariables =
+  { data: BodyImportSnapshotArchiveApiV1InvestigationsImportPost };
+
+/**
+ * @summary Import Snapshot Archive
+ */
+export const useImportSnapshotArchiveApiV1InvestigationsImportPost = <
+  TError = HTTPValidationError,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof importSnapshotArchiveApiV1InvestigationsImportPost>
+      >,
+      TError,
+      ImportSnapshotArchiveApiV1InvestigationsImportPostMutationVariables,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof importSnapshotArchiveApiV1InvestigationsImportPost>
+  >,
+  TError,
+  ImportSnapshotArchiveApiV1InvestigationsImportPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getImportSnapshotArchiveApiV1InvestigationsImportPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 /**
  * Confirm or reject the root cause an issue's investigation reached.
  * @summary Review Outcome

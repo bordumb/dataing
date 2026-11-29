@@ -1,0 +1,13 @@
+{
+  "branch_name": "codex/hindsight-learning",
+  "created_at": "2026-10-06T22:45:50.439161Z",
+  "depends_on_epics": [],
+  "id": "fn-72",
+  "next_task": 1,
+  "plan_review_status": "unknown",
+  "plan_reviewed_at": null,
+  "spec_path": ".flow/specs/fn-72.md",
+  "status": "open",
+  "title": "Demo learning integration",
+  "updated_at": "2026-10-06T22:46:47.225610Z"
+}

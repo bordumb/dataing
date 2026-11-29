@@ -430,7 +430,7 @@ export const useCreateSchemaCommentApiV1DatasetsDatasetIdSchemaCommentsPost = <
   );
 };
 /**
- * Update a schema comment.
+ * Update a schema comment. Only its author may edit it.
  * @summary Update Schema Comment
  */
 export const updateSchemaCommentApiV1DatasetsDatasetIdSchemaCommentsCommentIdPatch =
@@ -558,7 +558,7 @@ export const useUpdateSchemaCommentApiV1DatasetsDatasetIdSchemaCommentsCommentId
     );
   };
 /**
- * Delete a schema comment.
+ * Delete a schema comment. Its author or an admin may delete it.
  * @summary Delete Schema Comment
  */
 export const deleteSchemaCommentApiV1DatasetsDatasetIdSchemaCommentsCommentIdDelete =

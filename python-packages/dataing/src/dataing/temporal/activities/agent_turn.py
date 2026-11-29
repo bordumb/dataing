@@ -37,6 +37,7 @@ from temporalio import activity
 from dataing.adapters.datasource.gateway import UserPrincipal
 from dataing.adapters.db.app_db import AppDatabase
 from dataing.adapters.db.issue_threads import IssueThreadRepository
+from dataing.adapters.db.memory_repository import MemoryRepository
 from dataing.agents.chat import (
     ChatDeps,
     build_history,
@@ -52,6 +53,7 @@ from dataing.core.issue_chat import (
     ThreadChatServices,
     resolve_chat_datasource,
 )
+from dataing.services.memory import HINT_INSTRUCTION, MemoryService
 from dataing.temporal.errors import llm_activity_error
 
 logger = logging.getLogger(__name__)
@@ -101,6 +103,7 @@ def make_run_agent_turn_activity(
     agent_factory: ChatAgentFactory,
     query_service: AgentQueryService | None = None,
     investigation_status: InvestigationStatusReader | None = None,
+    memory_service: MemoryService | None = None,
 ) -> Any:
     """Return the run_agent_turn activity with its dependencies bound.
 
@@ -109,6 +112,7 @@ def make_run_agent_turn_activity(
         agent_factory: Builds the chat agent (a fresh one per turn).
         query_service: Runs queries as the asker; built from app_db if omitted.
         investigation_status: Reads a running investigation's live hypotheses.
+        memory_service: Retrieves reviewed knowledge with the asker's scope.
     """
     queries = query_service or AgentQueryService(app_db)
 
@@ -159,6 +163,7 @@ def make_run_agent_turn_activity(
         )
         deps = ChatDeps(principal=principal, services=services)
         overview = await services.issue_context()
+        knowledge_sources: list[dict[str, Any]] = []
 
         earlier, request_msg = await _history_for(
             app_db, threads, {"thread_id": UUID(str(request["thread_id"])), "id": request_id}
@@ -167,6 +172,53 @@ def make_run_agent_turn_activity(
             await threads.update_message(reply_id, status="cancelled")
             return {"status": "cancelled"}
         prompt = f"{request_msg.get('author_name') or 'Someone'}: {request_msg['body_md']}"
+        if memory_service:
+            try:
+                activity.heartbeat()
+                issue = await app_db.fetch_one(
+                    "SELECT dataset_id FROM issues WHERE id=$1 AND tenant_id=$2",
+                    issue_id,
+                    tenant_id,
+                )
+                dataset_id = await MemoryRepository(app_db).resolve_dataset(
+                    tenant_id,
+                    datasource_id,
+                    str(
+                        (issue["dataset_id"] if issue else None)
+                        or (issue_context or {}).get("dataset_id")
+                        or ""
+                    ),
+                )
+                thread = await app_db.fetch_one(
+                    """SELECT kind, owner_user_id FROM issue_threads
+                    WHERE id=$1 AND tenant_id=$2 AND issue_id=$3""",
+                    UUID(str(request["thread_id"])),
+                    tenant_id,
+                    issue_id,
+                )
+                usage = await asyncio.wait_for(
+                    memory_service.recall(
+                        tenant_id,
+                        dataset_id,
+                        request_msg["body_md"],
+                        user_id=requested_by,
+                        include_teams=bool(
+                            thread
+                            and thread["kind"] == "scratch"
+                            and thread["owner_user_id"] == requested_by
+                        ),
+                    ),
+                    timeout=12,
+                )
+                knowledge_sources = usage.sources
+                overview["reviewed_knowledge"] = {
+                    "guidance": HINT_INSTRUCTION,
+                    "sources": knowledge_sources,
+                }
+            except Exception:
+                # Search is optional. Never ingest conversations or their query results.
+                logging.getLogger(__name__).warning("Chat knowledge recall unavailable")
+        await threads.update_message(reply_id, payload={"knowledge_sources": knowledge_sources})
 
         text_parts: list[str] = []
 
@@ -200,7 +252,10 @@ def make_run_agent_turn_activity(
             await threads.update_message(
                 reply_id,
                 body_md="".join(text_parts),
-                payload={"tool_calls": [c.to_payload() for c in deps.tool_calls]},
+                payload={
+                    "tool_calls": [c.to_payload() for c in deps.tool_calls],
+                    "knowledge_sources": knowledge_sources,
+                },
                 status="cancelled",
             )
             raise
@@ -214,6 +269,7 @@ def make_run_agent_turn_activity(
                 "tool_calls": [c.to_payload() for c in result.tool_calls],
                 "proposals": result.proposals,
                 "usage": result.usage.to_payload(),
+                "knowledge_sources": knowledge_sources,
             },
             status="complete",
         )

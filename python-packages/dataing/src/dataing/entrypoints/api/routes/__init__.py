@@ -33,6 +33,7 @@ from dataing.entrypoints.api.routes.knowledge_comments import (
     router as knowledge_comments_router,
 )
 from dataing.entrypoints.api.routes.lineage import router as lineage_router
+from dataing.entrypoints.api.routes.memory import router as memory_router
 from dataing.entrypoints.api.routes.notifications import router as notifications_router
 from dataing.entrypoints.api.routes.permissions import (
     investigation_permissions_router,
@@ -83,6 +84,7 @@ api_router.include_router(notifications_router)
 api_router.include_router(investigation_feedback_router)
 api_router.include_router(schema_comments_router)
 api_router.include_router(knowledge_comments_router)
+api_router.include_router(memory_router)
 api_router.include_router(comment_votes_router)
 api_router.include_router(sla_policies_router)  # SLA policy management
 api_router.include_router(integrations_router)  # Webhook integrations

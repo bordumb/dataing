@@ -28,6 +28,12 @@ def hypothesis(hypothesis_id: str, title: str) -> dict[str, Any]:
     }
 
 
+@activity.defn(name="recall_investigation_knowledge")
+async def recall_investigation_knowledge(_investigation_id: str) -> dict[str, list[dict[str, str]]]:
+    """Return the activity response for an investigation with no reviewed knowledge."""
+    return {"matched_patterns": []}
+
+
 @dataclass
 class FakeInvestigation:
     """Scriptable fakes for every activity InvestigationWorkflow and its children call."""
@@ -170,6 +176,7 @@ class FakeInvestigation:
         return [
             gather_context,
             check_patterns,
+            recall_investigation_knowledge,
             generate_hypotheses,
             capture_snapshot,
             generate_query,

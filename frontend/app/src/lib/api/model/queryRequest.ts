@@ -7,9 +7,13 @@
  */
 
 /**
- * Request to execute a query.
+ * Request to execute a read-only SQL query.
  */
 export interface QueryRequest {
   query: string;
+  /**
+   * @minimum 1
+   * @maximum 120
+   */
   timeout_seconds?: number;
 }

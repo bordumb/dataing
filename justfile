@@ -353,44 +353,19 @@ demo-fixtures:
 
 # Run full demo stack with Docker Compose (fixtures + all services)
 demo: demo-fixtures
-    #!/usr/bin/env bash
-    set -euo pipefail
-    echo "Starting demo stack..."
-    # The API refuses to start without a JWT signing key of 32+ bytes. docker compose
-    # takes it from the shell or .env; if neither has one, use a fresh key for this run.
-    if [ -z "${JWT_SECRET_KEY:-}" ] && ! grep -qsE '^JWT_SECRET_KEY=.{32,}' .env; then
-        export JWT_SECRET_KEY="$(openssl rand -hex 32)"
-    fi
-    # Force recreate db-migrate to ensure seeds run
-    docker compose -f docker-compose.yml -f demo/docker-compose.demo.yml up -d --build --force-recreate db-migrate
-    docker compose -f docker-compose.yml -f demo/docker-compose.demo.yml up -d --build
-    echo ""
-    echo "========================================="
-    echo "  Dataing Demo Ready!"
-    echo "========================================="
-    echo ""
-    echo "  Frontend:    http://localhost:3000"
-    echo "  API Docs:    http://localhost:8000/docs"
-    echo "  Temporal UI: http://localhost:8233"
-    echo ""
-    echo "  Login credentials:"
-    echo "    Email:           demo@dataing.io"
-    echo "    Password:        demo123456"
-    echo "    Organization ID: 00000000-0000-0000-0000-000000000001"
-    echo ""
-    echo "  Add DuckDB datasource in UI:"
-    echo "    Type: PostgreSQL | Host: duckdb | Port: 5432"
-    echo "    Database: demo | User: demo | Password: demo"
-    echo ""
-    echo "========================================="
+    python3 demo/start.py
+
+# Check the running demo's authenticated knowledge APIs and actual retrieval path
+demo-verify:
+    docker compose -f docker-compose.yml -f demo/docker-compose.demo.yml exec -T api python -m dataing.demo.verify_learning
 
 # Stop demo stack
 demo-stop:
-    docker compose -f docker-compose.yml -f demo/docker-compose.demo.yml down
+    docker compose -f docker-compose.yml -f demo/docker-compose.demo.yml --profile learning down
 
 # Clean demo (stop + remove volumes)
 demo-clean:
-    docker compose -f docker-compose.yml -f demo/docker-compose.demo.yml down -v
+    docker compose -f docker-compose.yml -f demo/docker-compose.demo.yml --profile learning down -v
     rm -rf demo/fixtures/baseline demo/fixtures/null_spike demo/fixtures/volume_drop
     rm -rf demo/fixtures/schema_drift demo/fixtures/duplicates demo/fixtures/late_arriving
     rm -rf demo/fixtures/orphaned_records

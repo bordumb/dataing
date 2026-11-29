@@ -7,6 +7,7 @@ import { AlertCircle, FileText, Loader2, Square } from "lucide-react";
 import { toast } from "sonner";
 
 import { Markdown } from "@/components/markdown";
+import { KnowledgeSources } from "@/features/memory/knowledge-panel";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -337,6 +338,7 @@ function AgentReplyMessage({
         </Meta>
 
         {message.body_md && <Markdown>{message.body_md}</Markdown>}
+        <KnowledgeSources sources={payload.knowledge_sources ?? []} />
 
         {message.status === "queued" && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">

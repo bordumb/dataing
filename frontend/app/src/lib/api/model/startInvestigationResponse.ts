@@ -7,10 +7,13 @@
  */
 
 /**
- * Response for starting an investigation.
+ * The started run and the issue it lives in.
  */
 export interface StartInvestigationResponse {
   investigation_id: string;
+  issue_id: string;
+  issue_number: number;
   main_branch_id: string;
+  run_id: string;
   status?: string;
 }

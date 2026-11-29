@@ -220,7 +220,8 @@ export function useListSourceTypesApiV1DatasourcesTypesGet<
  * Test a connection without saving it.
  *
  * Use this endpoint to validate connection settings before creating
- * a data source.
+ * a data source. Admin-only, like creating one: it opens a connection
+ * to whatever host the caller supplies.
  * @summary Test Connection
  */
 export const testConnectionApiV1DatasourcesTestPost = (
@@ -1242,9 +1243,11 @@ export function useGetDatasourceSchemaApiV1DatasourcesDatasourceIdSchemaGet<
 }
 
 /**
- * Execute a query against a data source.
+ * Execute a read-only SQL query against a data source.
  *
- * Only works for sources that support SQL or similar query languages.
+ * Requires admin scope: the query runs with the data source's stored
+ * credentials. Only a single SELECT (or UNION/INTERSECT/EXCEPT of SELECTs)
+ * is accepted, validated in the data source's own SQL dialect.
  * @summary Execute Query
  */
 export const executeQueryApiV1DatasourcesDatasourceIdQueryPost = (
@@ -2008,7 +2011,8 @@ export function useListSourceTypesApiV1V2DatasourcesTypesGet<
  * Test a connection without saving it.
  *
  * Use this endpoint to validate connection settings before creating
- * a data source.
+ * a data source. Admin-only, like creating one: it opens a connection
+ * to whatever host the caller supplies.
  * @summary Test Connection
  */
 export const testConnectionApiV1V2DatasourcesTestPost = (
@@ -3037,9 +3041,11 @@ export function useGetDatasourceSchemaApiV1V2DatasourcesDatasourceIdSchemaGet<
 }
 
 /**
- * Execute a query against a data source.
+ * Execute a read-only SQL query against a data source.
  *
- * Only works for sources that support SQL or similar query languages.
+ * Requires admin scope: the query runs with the data source's stored
+ * credentials. Only a single SELECT (or UNION/INTERSECT/EXCEPT of SELECTs)
+ * is accepted, validated in the data source's own SQL dialect.
  * @summary Execute Query
  */
 export const executeQueryApiV1V2DatasourcesDatasourceIdQueryPost = (

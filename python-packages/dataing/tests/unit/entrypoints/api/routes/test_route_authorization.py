@@ -101,6 +101,11 @@ POLICY: dict[tuple[str, str], str] = {
     ("POST", "/datasets/{dataset_id}/knowledge-comments"): ANY_USER,
     ("DELETE", "/datasets/{dataset_id}/knowledge-comments/{comment_id}"): ANY_USER,
     ("PATCH", "/datasets/{dataset_id}/knowledge-comments/{comment_id}"): ANY_USER,
+    # memory.py
+    ("POST", "/knowledge"): SCOPE_WRITE,
+    ("PATCH", "/knowledge/{entry_id}"): SCOPE_WRITE,
+    ("POST", "/knowledge/{entry_id}/corrections"): SCOPE_WRITE,
+    ("POST", "/knowledge/{entry_id}/review"): SCOPE_WRITE,
     # notifications.py
     ("POST", "/notifications/read-all"): ANY_USER,
     ("PUT", "/notifications/{notification_id}/read"): ANY_USER,

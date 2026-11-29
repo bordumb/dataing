@@ -6,16 +6,38 @@
  * OpenAPI spec version: 2.0.0
  */
 import type { BranchStateResponse } from "./branchStateResponse";
+import type { InvestigationStateResponseBrief } from "./investigationStateResponseBrief";
+import type { InvestigationStateResponseError } from "./investigationStateResponseError";
+import type { InvestigationStateResponseExecutionProfile } from "./investigationStateResponseExecutionProfile";
+import type { InvestigationStateResponseHypothesesItem } from "./investigationStateResponseHypothesesItem";
+import type { InvestigationStateResponseIssueId } from "./investigationStateResponseIssueId";
+import type { InvestigationStateResponseIssueNumber } from "./investigationStateResponseIssueNumber";
+import type { InvestigationStateResponseIssueTitle } from "./investigationStateResponseIssueTitle";
+import type { InvestigationStateResponseOutcomeVerdict } from "./investigationStateResponseOutcomeVerdict";
 import type { InvestigationStateResponseRootHash } from "./investigationStateResponseRootHash";
+import type { InvestigationStateResponseRunNumber } from "./investigationStateResponseRunNumber";
 import type { InvestigationStateResponseUserBranch } from "./investigationStateResponseUserBranch";
 
 /**
  * Full investigation state for API responses.
+ *
+ * The run's details page links back to its issue's thread, so the state carries
+ * the issue, the run's number among its runs, its brief and, for a failed run,
+ * why it failed (docs/specs/0001_issue_chat.md §8.3).
  */
 export interface InvestigationStateResponse {
+  brief?: InvestigationStateResponseBrief;
+  error?: InvestigationStateResponseError;
+  execution_profile?: InvestigationStateResponseExecutionProfile;
+  hypotheses?: InvestigationStateResponseHypothesesItem[];
   investigation_id: string;
+  issue_id?: InvestigationStateResponseIssueId;
+  issue_number?: InvestigationStateResponseIssueNumber;
+  issue_title?: InvestigationStateResponseIssueTitle;
   main_branch: BranchStateResponse;
+  outcome_verdict?: InvestigationStateResponseOutcomeVerdict;
   root_hash?: InvestigationStateResponseRootHash;
+  run_number?: InvestigationStateResponseRunNumber;
   status: string;
   user_branch?: InvestigationStateResponseUserBranch;
 }

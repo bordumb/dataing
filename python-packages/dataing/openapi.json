@@ -12,7 +12,7 @@
           "auth"
         ],
         "summary": "Login",
-        "description": "Authenticate user and return tokens.\n\nArgs:\n    body: Login credentials.\n    service: Auth service.\n\nReturns:\n    Access and refresh tokens with user/org info.",
+        "description": "Authenticate user and return tokens.\n\nArgs:\n    http_request: HTTP request, for audit logging.\n    body: Login credentials.\n    service: Auth service.\n\nReturns:\n    Access and refresh tokens with user/org info.",
         "operationId": "login_api_v1_auth_login_post",
         "requestBody": {
           "content": {
@@ -54,7 +54,7 @@
           "auth"
         ],
         "summary": "Register",
-        "description": "Register new user and create organization.\n\nArgs:\n    body: Registration info.\n    service: Auth service.\n\nReturns:\n    Access and refresh tokens with user/org info.",
+        "description": "Register new user and create organization.\n\nArgs:\n    http_request: HTTP request, for audit logging.\n    body: Registration info.\n    service: Auth service.\n\nReturns:\n    Access and refresh tokens with user/org info.",
         "operationId": "register_api_v1_auth_register_post",
         "requestBody": {
           "content": {
@@ -241,7 +241,7 @@
           "auth"
         ],
         "summary": "Request Password Reset",
-        "description": "Request a password reset.\n\nFor security, this always returns success regardless of whether\nthe email exists. This prevents email enumeration attacks.\n\nThe actual recovery method depends on the configured adapter:\n- email: Sends reset link via email\n- console: Prints reset link to server console (demo/dev mode)\n- admin_contact: Logs the request for admin visibility\n\nArgs:\n    body: Request containing the user's email.\n    service: Auth service.\n    recovery_adapter: Password recovery adapter.\n    frontend_url: Frontend URL for building reset links.\n\nReturns:\n    Success message.",
+        "description": "Request a password reset.\n\nFor security, this always returns success regardless of whether\nthe email exists. This prevents email enumeration attacks.\n\nThe actual recovery method depends on the configured adapter:\n- email: Sends reset link via email\n- console: Prints reset link to server console (demo/dev mode)\n- admin_contact: Logs the request for admin visibility\n\nArgs:\n    http_request: HTTP request, for audit logging.\n    body: Request containing the user's email.\n    service: Auth service.\n    recovery_adapter: Password recovery adapter.\n    frontend_url: Frontend URL for building reset links.\n\nReturns:\n    Success message.",
         "operationId": "request_password_reset_api_v1_auth_password_reset_request_post",
         "requestBody": {
           "content": {
@@ -287,7 +287,7 @@
           "auth"
         ],
         "summary": "Confirm Password Reset",
-        "description": "Reset password using a valid token.\n\nArgs:\n    body: Request containing the reset token and new password.\n    service: Auth service.\n\nReturns:\n    Success message.\n\nRaises:\n    HTTPException: If token is invalid, expired, or already used.",
+        "description": "Reset password using a valid token.\n\nArgs:\n    http_request: HTTP request, for audit logging.\n    body: Request containing the reset token and new password.\n    service: Auth service.\n\nReturns:\n    Success message.\n\nRaises:\n    HTTPException: If token is invalid, expired, or already used.",
         "operationId": "confirm_password_reset_api_v1_auth_password_reset_confirm_post",
         "requestBody": {
           "content": {
@@ -671,6 +671,292 @@
         }
       }
     },
+    "/api/v1/investigations/{investigation_id}/codify": {
+      "post": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Codify Investigation",
+        "description": "Generate regression tests from an investigation's synthesis.\n\nExtracts testable assertions from the investigation synthesis and renders\nthem to the specified format (Great Expectations, dbt, Soda, or SQL). A root\ncause qualifies once a person confirms it, or on its own at 60% confidence;\na rejected one never does.\n\nArgs:\n    investigation_id: UUID of the investigation.\n    request: Codify request with output format.\n    auth: Authentication context from API key/JWT.\n    db: Application database, for the run's review and test tracking.\n    temporal_client: Temporal client for durable execution.\n\nReturns:\n    CodifyResponse with rendered test content.\n\nRaises:\n    HTTPException: If investigation not found or no synthesis available.",
+        "operationId": "codify_investigation_api_v1_investigations__investigation_id__codify_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodifyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/tests/stats": {
+      "get": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Get Test Tracking Stats",
+        "description": "Get test tracking statistics.\n\nReturns metrics on tests generated, adopted, and issues caught.\n\nArgs:\n    auth: Authentication context from API key/JWT.\n    db: Application database.\n    days: Number of days to look back.\n\nReturns:\n    TestTrackingStatsResponse with statistics.",
+        "operationId": "get_test_tracking_stats_api_v1_investigations_tests_stats_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "description": "Days to look back",
+              "default": 30,
+              "title": "Days"
+            },
+            "description": "Days to look back"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestTrackingStatsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/tests/catches": {
+      "get": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Get Recent Catches",
+        "description": "Get recent tests that caught issues.\n\nReturns a list of recent test failures (issues caught).\n\nArgs:\n    auth: Authentication context from API key/JWT.\n    db: Application database.\n    limit: Maximum number of results.\n\nReturns:\n    List of recent catches.",
+        "operationId": "get_recent_catches_api_v1_investigations_tests_catches_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Maximum results",
+              "default": 10,
+              "title": "Limit"
+            },
+            "description": "Maximum results"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecentCatchResponse"
+                  },
+                  "title": "Response Get Recent Catches Api V1 Investigations Tests Catches Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/tests/adopt": {
+      "post": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Adopt Test",
+        "description": "Mark a generated test as adopted.\n\nCall this when a test has been added to the user's project.\n\nArgs:\n    request: Adoption request with test ID.\n    auth: Authentication context from API key/JWT.\n    db: Application database.\n\nReturns:\n    Status message.",
+        "operationId": "adopt_test_api_v1_investigations_tests_adopt_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestAdoptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Adopt Test Api V1 Investigations Tests Adopt Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/investigations/tests/run": {
+      "post": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Record Test Run",
+        "description": "Record a test run result.\n\nCall this when a generated test has been executed.\n\nArgs:\n    request: Test run result.\n    auth: Authentication context from API key/JWT.\n    db: Application database.\n\nReturns:\n    Status message.",
+        "operationId": "record_test_run_api_v1_investigations_tests_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestRunResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Record Test Run Api V1 Investigations Tests Run Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/investigations/{investigation_id}/status": {
       "get": {
         "tags": [
@@ -779,7 +1065,7 @@
           "investigations"
         ],
         "summary": "Stream Events",
-        "description": "Stream SSE events for an investigation.\n\nEvents have an integer `seq` field for resumption.\nUse `?seq=N` to resume from sequence N.\n\nReturns 410 Gone if the replay window has expired.\n\nArgs:\n    request: FastAPI request object.\n    investigation_id: UUID of the investigation.\n    auth: Authentication context from API key/JWT.\n    db: Application database.\n    temporal_client: Temporal client for status polling.\n    last_event_id: Optional sequence number to resume from.\n\nReturns:\n    EventSourceResponse with SSE stream.",
+        "description": "Stream SSE events for an investigation.\n\nEvents have an integer `seq` field for resumption.\nUse `?seq=N` to resume from sequence N.\n\nReturns 410 Gone if the replay window has expired.\n\nArgs:\n    request: FastAPI request object.\n    investigation_id: UUID of the investigation.\n    auth: Authentication context from API key/JWT.\n    temporal_client: Temporal client for status polling.\n    last_event_id: Optional sequence number to resume from.\n\nReturns:\n    EventSourceResponse with SSE stream.",
         "operationId": "stream_events_api_v1_investigations__investigation_id__events_get",
         "security": [
           {
@@ -839,6 +1125,232 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/investigations/{investigation_id}/snapshots": {
+      "get": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "List Snapshots",
+        "description": "List available snapshots for an investigation.\n\nArgs:\n    investigation_id: UUID of the investigation.\n    auth: Authentication context from API key/JWT.\n    db: Application database.\n\nReturns:\n    SnapshotListResponse with list of available snapshots.\n\nRaises:\n    HTTPException: If investigation not found or access denied.",
+        "operationId": "list_snapshots_api_v1_investigations__investigation_id__snapshots_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{investigation_id}/snapshots/{checkpoint}": {
+      "get": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Download Snapshot",
+        "description": "Download a snapshot for local hydration.\n\nSupports streaming response for large snapshots and optional gzip compression.\n\nArgs:\n    investigation_id: UUID of the investigation.\n    checkpoint: The checkpoint to download (start, hypothesis_generated, etc).\n    auth: Authentication context from API key/JWT.\n    snapshot_store: Snapshot storage backend.\n    accept_encoding: Accept-Encoding header for compression.\n\nReturns:\n    StreamingResponse with snapshot data.\n\nRaises:\n    HTTPException: If investigation not found, access denied, or snapshot missing.",
+        "operationId": "download_snapshot_api_v1_investigations__investigation_id__snapshots__checkpoint__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkpoint",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SnapshotCheckpointParam"
+            }
+          },
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "name": "Accept-Encoding",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Encoding"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{investigation_id}/snapshot": {
+      "get": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Export Snapshot Archive",
+        "description": "Download investigation as a snapshot tar.gz archive.\n\nGenerates a compressed archive containing all evidence, lineage,\nand metadata needed to replay the investigation.\n\nArgs:\n    investigation_id: UUID of the investigation.\n    auth: Authentication context from API key/JWT.\n    db: Application database.\n    temporal_client: Temporal client for durable execution.\n\nReturns:\n    StreamingResponse with tar.gz archive.\n\nRaises:\n    HTTPException: If investigation not found or not complete.",
+        "operationId": "export_snapshot_archive_api_v1_investigations__investigation_id__snapshot_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/import": {
+      "post": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Import Snapshot Archive",
+        "description": "Import a snapshot archive as a replayed investigation.\n\nValidates the archive and creates a new investigation marked as a replay.\n\nArgs:\n    auth: Authentication context from API key/JWT.\n    db: Application database.\n    file: The uploaded tar.gz file.\n\nReturns:\n    ImportSnapshotResponse with new investigation ID.\n\nRaises:\n    HTTPException: If file is invalid or too large.",
+        "operationId": "import_snapshot_archive_api_v1_investigations_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_snapshot_archive_api_v1_investigations_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportSnapshotResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/investigations/{investigation_id}/outcome-review": {
@@ -2630,6 +3142,36 @@
         }
       }
     },
+    "/api/v1/system/llm": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Get Llm Status",
+        "description": "Return the startup check of the Anthropic key and models.\n\nEvery page shows a banner while this reports a problem. A transient problem\n(Anthropic unreachable, overloaded) is checked again when it is over a minute old.",
+        "operationId": "get_llm_status_api_v1_system_llm_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/datasources/types": {
       "get": {
         "tags": [
@@ -2658,7 +3200,7 @@
           "datasources"
         ],
         "summary": "Test Connection",
-        "description": "Test a connection without saving it.\n\nUse this endpoint to validate connection settings before creating\na data source.",
+        "description": "Test a connection without saving it.\n\nUse this endpoint to validate connection settings before creating\na data source. Admin-only, like creating one: it opens a connection\nto whatever host the caller supplies.",
         "operationId": "test_connection_api_v1_datasources_test_post",
         "requestBody": {
           "content": {
@@ -2691,7 +3233,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/datasources": {
@@ -3013,7 +3563,7 @@
           "datasources"
         ],
         "summary": "Execute Query",
-        "description": "Execute a query against a data source.\n\nOnly works for sources that support SQL or similar query languages.",
+        "description": "Execute a read-only SQL query against a data source.\n\nRequires admin scope: the query runs with the data source's stored\ncredentials. Only a single SELECT (or UNION/INTERSECT/EXCEPT of SELECTs)\nis accepted, validated in the data source's own SQL dialect.",
         "operationId": "execute_query_api_v1_datasources__datasource_id__query_post",
         "security": [
           {
@@ -3318,7 +3868,7 @@
           "datasources"
         ],
         "summary": "Test Connection",
-        "description": "Test a connection without saving it.\n\nUse this endpoint to validate connection settings before creating\na data source.",
+        "description": "Test a connection without saving it.\n\nUse this endpoint to validate connection settings before creating\na data source. Admin-only, like creating one: it opens a connection\nto whatever host the caller supplies.",
         "operationId": "test_connection_api_v1_v2_datasources_test_post",
         "requestBody": {
           "content": {
@@ -3351,7 +3901,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/v2/datasources": {
@@ -3673,7 +4231,7 @@
           "datasources"
         ],
         "summary": "Execute Query",
-        "description": "Execute a query against a data source.\n\nOnly works for sources that support SQL or similar query languages.",
+        "description": "Execute a read-only SQL query against a data source.\n\nRequires admin scope: the query runs with the data source's stored\ncredentials. Only a single SELECT (or UNION/INTERSECT/EXCEPT of SELECTs)\nis accepted, validated in the data source's own SQL dialect.",
         "operationId": "execute_query_api_v1_v2_datasources__datasource_id__query_post",
         "security": [
           {
@@ -6374,7 +6932,7 @@
           "schema-comments"
         ],
         "summary": "Update Schema Comment",
-        "description": "Update a schema comment.",
+        "description": "Update a schema comment. Only its author may edit it.",
         "operationId": "update_schema_comment_api_v1_datasets__dataset_id__schema_comments__comment_id__patch",
         "security": [
           {
@@ -6444,7 +7002,7 @@
           "schema-comments"
         ],
         "summary": "Delete Schema Comment",
-        "description": "Delete a schema comment.",
+        "description": "Delete a schema comment. Its author or an admin may delete it.",
         "operationId": "delete_schema_comment_api_v1_datasets__dataset_id__schema_comments__comment_id__delete",
         "security": [
           {
@@ -6615,7 +7173,7 @@
           "knowledge-comments"
         ],
         "summary": "Update Knowledge Comment",
-        "description": "Update a knowledge comment.",
+        "description": "Update a knowledge comment. Only its author may edit it.",
         "operationId": "update_knowledge_comment_api_v1_datasets__dataset_id__knowledge_comments__comment_id__patch",
         "security": [
           {
@@ -6685,7 +7243,7 @@
           "knowledge-comments"
         ],
         "summary": "Delete Knowledge Comment",
-        "description": "Delete a knowledge comment.",
+        "description": "Delete a knowledge comment. Its author or an admin may delete it.",
         "operationId": "delete_knowledge_comment_api_v1_datasets__dataset_id__knowledge_comments__comment_id__delete",
         "security": [
           {
@@ -6720,6 +7278,708 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge/status": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Knowledge Status",
+        "description": "Report queued knowledge changes within the caller's visible scopes.",
+        "operationId": "knowledge_status_api_v1_knowledge_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeIndexStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/knowledge/datasets": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Knowledge Datasets",
+        "description": "Search the tenant's dataset registry for a sharing scope.",
+        "operationId": "knowledge_datasets_api_v1_knowledge_datasets_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Search"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KnowledgeDataset"
+                  },
+                  "title": "Response Knowledge Datasets Api V1 Knowledge Datasets Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "List Knowledge",
+        "description": "List authorized knowledge, including an explicit review queue.",
+        "operationId": "list_knowledge_api_v1_knowledge_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "proposed",
+                    "approved",
+                    "dismissed",
+                    "superseded",
+                    "withdrawn"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "dataset_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "investigation_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Search"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "business_rule",
+                    "lesson",
+                    "playbook"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "dataset",
+                    "team",
+                    "organization"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KnowledgeEntry"
+                  },
+                  "title": "Response List Knowledge Api V1 Knowledge Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Propose Knowledge",
+        "description": "Propose a business rule, lesson, or playbook for review.",
+        "operationId": "propose_knowledge_api_v1_knowledge_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeEntry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge/teams": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Knowledge Teams",
+        "description": "List membership checked sharing choices.",
+        "operationId": "knowledge_teams_api_v1_knowledge_teams_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/KnowledgeTeam"
+                  },
+                  "type": "array",
+                  "title": "Response Knowledge Teams Api V1 Knowledge Teams Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/knowledge/investigations/{investigation_id}/used": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Knowledge Used",
+        "description": "Show the exact knowledge supplied to a tenant's investigation.",
+        "operationId": "knowledge_used_api_v1_knowledge_investigations__investigation_id__used_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeUsage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge/{entry_id}": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Get Knowledge",
+        "description": "Read an authorized historical or current version.",
+        "operationId": "get_knowledge_api_v1_knowledge__entry_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeEntry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Edit Knowledge",
+        "description": "Edit only an unreviewed proposal with optimistic concurrency control.",
+        "operationId": "edit_knowledge_api_v1_knowledge__entry_id__patch",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          },
+          {
+            "name": "expected_edit_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Expected Edit Version"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeEntry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge/{entry_id}/reviews": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Knowledge Reviews",
+        "description": "Read immutable review evidence through the current scope's authorization.",
+        "operationId": "knowledge_reviews_api_v1_knowledge__entry_id__reviews_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KnowledgeReviewEvent"
+                  },
+                  "title": "Response Knowledge Reviews Api V1 Knowledge  Entry Id  Reviews Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge/{entry_id}/corrections": {
+      "post": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Correct Knowledge",
+        "description": "Propose a replacement; the approved version remains active during review.",
+        "operationId": "correct_knowledge_api_v1_knowledge__entry_id__corrections_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeEntry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge/{entry_id}/review": {
+      "post": {
+        "tags": [
+          "knowledge"
+        ],
+        "summary": "Review Knowledge",
+        "description": "Approve an exact version, dismiss a proposal, or withdraw an approved lesson.",
+        "operationId": "review_knowledge_api_v1_knowledge__entry_id__review_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeEntry"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -7845,6 +9105,560 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DatasetRepoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git/repos": {
+      "post": {
+        "tags": [
+          "git"
+        ],
+        "summary": "Connect Git Repo",
+        "description": "Connect a new git repository for pipeline change tracking.",
+        "operationId": "connect_git_repo_api_v1_git_repos_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectGitRepoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitRepoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "git"
+        ],
+        "summary": "List Git Repos",
+        "description": "List connected git repositories.",
+        "operationId": "list_git_repos_api_v1_git_repos_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(github|gitlab|bitbucket)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitRepoListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git/repos/{repo_id}": {
+      "get": {
+        "tags": [
+          "git"
+        ],
+        "summary": "Get Git Repo",
+        "description": "Get a single git repository by ID.",
+        "operationId": "get_git_repo_api_v1_git_repos__repo_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Repo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitRepoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "git"
+        ],
+        "summary": "Update Git Repo",
+        "description": "Update a git repository's settings.",
+        "operationId": "update_git_repo_api_v1_git_repos__repo_id__put",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Repo Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGitRepoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitRepoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "git"
+        ],
+        "summary": "Delete Git Repo",
+        "description": "Disconnect a git repository (cascades to code_changes).",
+        "operationId": "delete_git_repo_api_v1_git_repos__repo_id__delete",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Repo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Delete Git Repo Api V1 Git Repos  Repo Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git/repos/{repo_id}/sync": {
+      "post": {
+        "tags": [
+          "git"
+        ],
+        "summary": "Trigger Sync",
+        "description": "Trigger an immediate sync for a repository.\n\nReturns 202 Accepted; sync runs in the background.",
+        "operationId": "trigger_sync_api_v1_git_repos__repo_id__sync_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Repo Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncTriggerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git/repos/{repo_id}/changes": {
+      "get": {
+        "tags": [
+          "git"
+        ],
+        "summary": "List Repo Changes",
+        "description": "List code changes for a repository with optional time range filter.",
+        "operationId": "list_repo_changes_api_v1_git_repos__repo_id__changes_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Repo Id"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeChangeListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/git/changes/by-asset": {
+      "get": {
+        "tags": [
+          "git"
+        ],
+        "summary": "Find Changes By Asset",
+        "description": "Find code changes affecting a given asset across all tenant repos.\n\nThis endpoint is called by the investigation agent to correlate\ndata anomalies with code changes.",
+        "operationId": "find_changes_by_asset_api_v1_git_changes_by_asset_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Name"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeChangeListResponse"
                 }
               }
             }
@@ -9241,36 +11055,6 @@
           }
         }
       }
-    },
-    "/api/v1/system/llm": {
-      "get": {
-        "tags": [
-          "system"
-        ],
-        "summary": "Get Llm Status",
-        "description": "Return the startup check of the Anthropic key and models.\n\nEvery page shows a banner while this reports a problem. A transient problem\n(Anthropic unreachable, overloaded) is checked again when it is over a minute old.",
-        "operationId": "get_llm_status_api_v1_system_llm_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LLMStatusResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "APIKeyHeader": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
     }
   },
   "components": {
@@ -9483,6 +11267,117 @@
         "title": "AmbiguousAssetsResponse",
         "description": "Response when one or more assets are ambiguous."
       },
+      "AnomalyAlert": {
+        "properties": {
+          "dataset_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dataset Ids"
+          },
+          "metric_spec": {
+            "$ref": "#/components/schemas/MetricSpec"
+          },
+          "anomaly_type": {
+            "type": "string",
+            "title": "Anomaly Type"
+          },
+          "expected_value": {
+            "type": "number",
+            "title": "Expected Value"
+          },
+          "actual_value": {
+            "type": "number",
+            "title": "Actual Value"
+          },
+          "deviation_pct": {
+            "type": "number",
+            "title": "Deviation Pct"
+          },
+          "anomaly_date": {
+            "type": "string",
+            "title": "Anomaly Date"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "source_system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source System"
+          },
+          "source_alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Alert Id"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset_ids",
+          "metric_spec",
+          "anomaly_type",
+          "expected_value",
+          "actual_value",
+          "deviation_pct",
+          "anomaly_date",
+          "severity"
+        ],
+        "title": "AnomalyAlert",
+        "description": "Input: The anomaly that triggered the investigation.\n\nThis system performs ROOT CAUSE ANALYSIS, not anomaly detection.\nThe upstream anomaly detector provides structured metric specification.\n\nAttributes:\n    dataset_ids: The affected tables in \"schema.table_name\" format.\n        First table is the primary target; additional tables are reference context.\n    metric_spec: Structured specification of what metric is anomalous.\n    anomaly_type: What kind of anomaly (null_rate, row_count, freshness, custom).\n    expected_value: The expected metric value based on historical data.\n    actual_value: The actual observed metric value.\n    deviation_pct: Percentage deviation from expected.\n    anomaly_date: Date of the anomaly in \"YYYY-MM-DD\" format.\n    severity: Alert severity level.\n    source_system: Origin system (monte_carlo, great_expectations, dbt, etc.).\n    source_alert_id: ID for linking back to source system.\n    source_url: Deep link to alert in source system.\n    metadata: Optional additional context."
+      },
       "AnomalySummary": {
         "properties": {
           "anomaly_id": {
@@ -9659,7 +11554,7 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
+            "contentMediaType": "application/octet-stream",
             "title": "File"
           }
         },
@@ -9668,6 +11563,20 @@
           "file"
         ],
         "title": "Body_import_dbt_manifest_api_v1_dataset_repo_mappings_import_dbt_manifest_post"
+      },
+      "Body_import_snapshot_archive_api_v1_investigations_import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_snapshot_archive_api_v1_investigations_import_post"
       },
       "BranchStateResponse": {
         "properties": {
@@ -10067,6 +11976,226 @@
         "title": "ChainVerificationResponse",
         "description": "Response from evidence chain verification."
       },
+      "CodeChangeListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CodeChangeResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "CodeChangeListResponse",
+        "description": "Response for a list of code changes."
+      },
+      "CodeChangeResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "repo_id": {
+            "type": "string",
+            "title": "Repo Id"
+          },
+          "commit_hash": {
+            "type": "string",
+            "title": "Commit Hash"
+          },
+          "author_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Name"
+          },
+          "author_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Email"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "committed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed At"
+          },
+          "affected_assets": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Affected Assets"
+          },
+          "files_changed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files Changed"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "repo_id",
+          "commit_hash",
+          "author_name",
+          "author_email",
+          "message",
+          "committed_at",
+          "affected_assets",
+          "files_changed",
+          "created_at"
+        ],
+        "title": "CodeChangeResponse",
+        "description": "Response for a code change (commit)."
+      },
+      "CodifyFormat": {
+        "type": "string",
+        "enum": [
+          "gx",
+          "dbt",
+          "soda",
+          "sql"
+        ],
+        "title": "CodifyFormat",
+        "description": "Output format for test generation."
+      },
+      "CodifyRequest": {
+        "properties": {
+          "format": {
+            "$ref": "#/components/schemas/CodifyFormat",
+            "default": "sql"
+          }
+        },
+        "type": "object",
+        "title": "CodifyRequest",
+        "description": "Request body for codifying an investigation."
+      },
+      "CodifyResponse": {
+        "properties": {
+          "investigation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Investigation Id"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/CodifyTestResponse"
+            },
+            "type": "array",
+            "title": "Tests"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "investigation_id",
+          "format",
+          "content",
+          "tests",
+          "confidence"
+        ],
+        "title": "CodifyResponse",
+        "description": "Response for codifying an investigation."
+      },
+      "CodifyTestResponse": {
+        "properties": {
+          "test_type": {
+            "type": "string",
+            "title": "Test Type"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "test_type",
+          "table",
+          "description"
+        ],
+        "title": "CodifyTestResponse",
+        "description": "A single test extracted from the investigation."
+      },
       "ColumnLineageListResponse": {
         "properties": {
           "lineage": {
@@ -10314,6 +12443,65 @@
         ],
         "title": "ConfigSchema",
         "description": "Configuration schema for an adapter."
+      },
+      "ConnectGitRepoRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "provider": {
+            "type": "string",
+            "pattern": "^(github|gitlab|bitbucket)$",
+            "title": "Provider"
+          },
+          "access_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Token"
+          },
+          "tracked_paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracked Paths"
+          },
+          "default_branch": {
+            "type": "string",
+            "title": "Default Branch",
+            "default": "main"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "url",
+          "provider"
+        ],
+        "title": "ConnectGitRepoRequest",
+        "description": "Request to connect a git repository."
       },
       "ContextBundleResponse": {
         "properties": {
@@ -11659,6 +13847,126 @@
         "title": "FieldGroup",
         "description": "Group of configuration fields."
       },
+      "GitRepoListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GitRepoResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "GitRepoListResponse",
+        "description": "Response for a list of git repositories."
+      },
+      "GitRepoResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "tracked_paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracked Paths"
+          },
+          "default_branch": {
+            "type": "string",
+            "title": "Default Branch"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "sync_status": {
+            "type": "string",
+            "title": "Sync Status"
+          },
+          "sync_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Error"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "provider",
+          "tracked_paths",
+          "default_branch",
+          "last_sync_at",
+          "sync_status",
+          "sync_error",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "GitRepoResponse",
+        "description": "Response for a git repository."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -11671,6 +13979,41 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImportSnapshotResponse": {
+        "properties": {
+          "investigation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Investigation Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "imported"
+          },
+          "original_investigation_id": {
+            "type": "string",
+            "title": "Original Investigation Id"
+          },
+          "evidence_count": {
+            "type": "integer",
+            "title": "Evidence Count"
+          },
+          "is_replay": {
+            "type": "boolean",
+            "title": "Is Replay",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "investigation_id",
+          "original_investigation_id",
+          "evidence_count"
+        ],
+        "title": "ImportSnapshotResponse",
+        "description": "Response for importing a snapshot archive."
       },
       "InvestigationBrief": {
         "properties": {
@@ -13142,6 +15485,522 @@
         "title": "KnowledgeCommentUpdate",
         "description": "Request body for updating a knowledge comment."
       },
+      "KnowledgeDataset": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "native_path": {
+            "type": "string",
+            "title": "Native Path"
+          },
+          "datasource_name": {
+            "type": "string",
+            "title": "Datasource Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "native_path",
+          "datasource_name"
+        ],
+        "title": "KnowledgeDataset",
+        "description": "A registered dataset in this organization."
+      },
+      "KnowledgeDraft": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "business_rule",
+              "lesson",
+              "playbook"
+            ],
+            "title": "Kind",
+            "default": "lesson"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 12000,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "dataset",
+              "team",
+              "organization"
+            ],
+            "title": "Scope",
+            "default": "organization"
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "content"
+        ],
+        "title": "KnowledgeDraft",
+        "description": "A reviewable proposal; saving never approves it."
+      },
+      "KnowledgeEntry": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "business_rule",
+              "lesson",
+              "playbook"
+            ],
+            "title": "Kind",
+            "default": "lesson"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 12000,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "dataset",
+              "team",
+              "organization"
+            ],
+            "title": "Scope",
+            "default": "organization"
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "approved",
+              "dismissed",
+              "superseded",
+              "withdrawn"
+            ],
+            "title": "Status"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "edit_version": {
+            "type": "integer",
+            "title": "Edit Version"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          },
+          "source_investigation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Investigation Id"
+          },
+          "source_issue_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Issue Id"
+          },
+          "source_snapshot": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Source Snapshot"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "dataset_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Name"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          },
+          "reviewer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "content",
+          "id",
+          "status",
+          "revision",
+          "edit_version",
+          "supersedes_id",
+          "source_investigation_id",
+          "source_issue_id",
+          "source_snapshot",
+          "created_by",
+          "reviewed_by",
+          "created_at",
+          "reviewed_at"
+        ],
+        "title": "KnowledgeEntry",
+        "description": "An exact, reviewed version and its provenance."
+      },
+      "KnowledgeIndexStatus": {
+        "properties": {
+          "semantic_search_enabled": {
+            "type": "boolean",
+            "title": "Semantic Search Enabled"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "deferred": {
+            "type": "integer",
+            "title": "Deferred"
+          }
+        },
+        "type": "object",
+        "required": [
+          "semantic_search_enabled",
+          "pending",
+          "deferred"
+        ],
+        "title": "KnowledgeIndexStatus",
+        "description": "Operational state without provider configuration or error contents."
+      },
+      "KnowledgeReview": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "dismiss",
+              "withdraw"
+            ],
+            "title": "Decision"
+          },
+          "expected_edit_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Edit Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "expected_edit_version"
+        ],
+        "title": "KnowledgeReview",
+        "description": "Approve the exact proposal, or dismiss it."
+      },
+      "KnowledgeReviewEvent": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "snapshot": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Snapshot"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "decision",
+          "actor_id",
+          "actor_name",
+          "snapshot",
+          "note",
+          "created_at"
+        ],
+        "title": "KnowledgeReviewEvent",
+        "description": "An immutable record of exactly what a person reviewed."
+      },
+      "KnowledgeTeam": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "KnowledgeTeam",
+        "description": "A team the caller can share knowledge with."
+      },
+      "KnowledgeUsage": {
+        "properties": {
+          "sources": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "retrieval_status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "disabled",
+              "unavailable"
+            ],
+            "title": "Retrieval Status",
+            "default": "disabled"
+          }
+        },
+        "type": "object",
+        "title": "KnowledgeUsage",
+        "description": "Sources actually supplied to one investigation, including historical versions."
+      },
+      "LLMStatusResponse": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "message",
+          "models"
+        ],
+        "title": "LLMStatusResponse",
+        "description": "Whether the Anthropic key and models work."
+      },
       "LineageEdge": {
         "properties": {
           "source": {
@@ -13596,6 +16455,55 @@
         ],
         "title": "MessageUpdate",
         "description": "Request body for editing a comment."
+      },
+      "MetricSpec": {
+        "properties": {
+          "metric_type": {
+            "type": "string",
+            "enum": [
+              "column",
+              "sql_expression",
+              "dbt_metric",
+              "description"
+            ],
+            "title": "Metric Type"
+          },
+          "expression": {
+            "type": "string",
+            "title": "Expression"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "columns_referenced": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns Referenced",
+            "default": []
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric_type",
+          "expression",
+          "display_name"
+        ],
+        "title": "MetricSpec",
+        "description": "Specification of what metric is anomalous.\n\nProvides structure for LLM prompt generation while remaining flexible\nenough to accept input from various anomaly detection systems.\n\nAttributes:\n    metric_type: How to interpret the expression field.\n    expression: The metric definition (column name, SQL, metric ref, or description).\n    display_name: Human-readable name for logs and UI.\n    columns_referenced: Columns involved in this metric (for schema filtering).\n    source_url: Link to metric definition in source system."
       },
       "NotificationListResponse": {
         "properties": {
@@ -14078,6 +16986,8 @@
           },
           "timeout_seconds": {
             "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
             "title": "Timeout Seconds",
             "default": 30
           }
@@ -14087,7 +16997,7 @@
           "query"
         ],
         "title": "QueryRequest",
-        "description": "Request to execute a query."
+        "description": "Request to execute a read-only SQL query."
       },
       "QueryResponse": {
         "properties": {
@@ -14223,6 +17133,64 @@
         ],
         "title": "QueryResultResponse",
         "description": "What the agent saw when it ran a query."
+      },
+      "RecentCatchResponse": {
+        "properties": {
+          "test_id": {
+            "type": "string",
+            "title": "Test Id"
+          },
+          "run_at": {
+            "type": "string",
+            "title": "Run At"
+          },
+          "failure_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Message"
+          },
+          "test_type": {
+            "type": "string",
+            "title": "Test Type"
+          },
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "investigation_id": {
+            "type": "string",
+            "title": "Investigation Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "test_id",
+          "run_at",
+          "failure_message",
+          "test_type",
+          "table",
+          "column",
+          "investigation_id"
+        ],
+        "title": "RecentCatchResponse",
+        "description": "A recent test failure catch."
       },
       "RecentInvestigation": {
         "properties": {
@@ -15227,6 +18195,76 @@
         "title": "ShowIfCondition",
         "description": "Shows a configuration field only while another field holds a value."
       },
+      "SnapshotCheckpointParam": {
+        "type": "string",
+        "enum": [
+          "start",
+          "hypothesis_generated",
+          "evidence_collected",
+          "complete",
+          "failed"
+        ],
+        "title": "SnapshotCheckpointParam",
+        "description": "Valid checkpoint values for snapshot download."
+      },
+      "SnapshotListItem": {
+        "properties": {
+          "checkpoint": {
+            "type": "string",
+            "title": "Checkpoint"
+          },
+          "captured_at": {
+            "type": "string",
+            "title": "Captured At"
+          },
+          "storage_path": {
+            "type": "string",
+            "title": "Storage Path"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checkpoint",
+          "captured_at",
+          "storage_path"
+        ],
+        "title": "SnapshotListItem",
+        "description": "Snapshot metadata for listing."
+      },
+      "SnapshotListResponse": {
+        "properties": {
+          "investigation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Investigation Id"
+          },
+          "snapshots": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotListItem"
+            },
+            "type": "array",
+            "title": "Snapshots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "investigation_id",
+          "snapshots"
+        ],
+        "title": "SnapshotListResponse",
+        "description": "Response for listing available snapshots."
+      },
       "SourceTypeResponse": {
         "properties": {
           "type": {
@@ -15698,6 +18736,25 @@
         ],
         "title": "SyncResponse",
         "description": "Response for schema sync."
+      },
+      "SyncTriggerResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "sync_status": {
+            "type": "string",
+            "title": "Sync Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "sync_status"
+        ],
+        "title": "SyncTriggerResponse",
+        "description": "Response for sync trigger."
       },
       "TagCreate": {
         "properties": {
@@ -16463,6 +19520,32 @@
         "title": "TemporalStatusResponse",
         "description": "Status response for Temporal-based investigations."
       },
+      "TestAdoptionRequest": {
+        "properties": {
+          "test_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Test Id"
+          },
+          "adopted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adopted By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "test_id"
+        ],
+        "title": "TestAdoptionRequest",
+        "description": "Request to mark a test as adopted."
+      },
       "TestConnectionRequest": {
         "properties": {
           "type": {
@@ -16523,6 +19606,76 @@
         ],
         "title": "TestConnectionResponse",
         "description": "Response for testing a connection."
+      },
+      "TestRunResultRequest": {
+        "properties": {
+          "test_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Test Id"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "failure_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "test_id",
+          "passed"
+        ],
+        "title": "TestRunResultRequest",
+        "description": "Request to record a test run result."
+      },
+      "TestTrackingStatsResponse": {
+        "properties": {
+          "tests_generated": {
+            "type": "integer",
+            "title": "Tests Generated"
+          },
+          "tests_adopted": {
+            "type": "integer",
+            "title": "Tests Adopted"
+          },
+          "tests_run": {
+            "type": "integer",
+            "title": "Tests Run"
+          },
+          "issues_caught": {
+            "type": "integer",
+            "title": "Issues Caught"
+          },
+          "adoption_rate": {
+            "type": "number",
+            "title": "Adoption Rate"
+          },
+          "effectiveness_rate": {
+            "type": "number",
+            "title": "Effectiveness Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tests_generated",
+          "tests_adopted",
+          "tests_run",
+          "issues_caught",
+          "adoption_rate",
+          "effectiveness_rate"
+        ],
+        "title": "TestTrackingStatsResponse",
+        "description": "Test tracking statistics response."
       },
       "ThreadListResponse": {
         "properties": {
@@ -16701,6 +19854,51 @@
         ],
         "title": "UnreadCountResponse",
         "description": "Unread notification count response."
+      },
+      "UpdateGitRepoRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "tracked_paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracked Paths"
+          },
+          "default_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Branch"
+          }
+        },
+        "type": "object",
+        "title": "UpdateGitRepoRequest",
+        "description": "Request to update a git repository."
       },
       "UpdateRepoMappingRequest": {
         "properties": {
@@ -17017,6 +20215,13 @@
           "type": {
             "type": "string",
             "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
           }
         },
         "type": "object",
@@ -17203,205 +20408,6 @@
         ],
         "title": "WeeklyUsageResponse",
         "description": "Weekly usage statistics response."
-      },
-      "AnomalyAlert": {
-        "properties": {
-          "dataset_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Dataset Ids"
-          },
-          "metric_spec": {
-            "$ref": "#/components/schemas/MetricSpec"
-          },
-          "anomaly_type": {
-            "type": "string",
-            "title": "Anomaly Type"
-          },
-          "expected_value": {
-            "type": "number",
-            "title": "Expected Value"
-          },
-          "actual_value": {
-            "type": "number",
-            "title": "Actual Value"
-          },
-          "deviation_pct": {
-            "type": "number",
-            "title": "Deviation Pct"
-          },
-          "anomaly_date": {
-            "type": "string",
-            "title": "Anomaly Date"
-          },
-          "severity": {
-            "type": "string",
-            "title": "Severity"
-          },
-          "source_system": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source System"
-          },
-          "source_alert_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Alert Id"
-          },
-          "source_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Url"
-          },
-          "metadata": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "integer"
-                    },
-                    {
-                      "type": "number"
-                    },
-                    {
-                      "type": "boolean"
-                    }
-                  ]
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Metadata"
-          }
-        },
-        "type": "object",
-        "required": [
-          "dataset_ids",
-          "metric_spec",
-          "anomaly_type",
-          "expected_value",
-          "actual_value",
-          "deviation_pct",
-          "anomaly_date",
-          "severity"
-        ],
-        "title": "AnomalyAlert",
-        "description": "Input: The anomaly that triggered the investigation.\n\nThis system performs ROOT CAUSE ANALYSIS, not anomaly detection.\nThe upstream anomaly detector provides structured metric specification.\n\nAttributes:\n    dataset_ids: The affected tables in \"schema.table_name\" format.\n        First table is the primary target; additional tables are reference context.\n    metric_spec: Structured specification of what metric is anomalous.\n    anomaly_type: What kind of anomaly (null_rate, row_count, freshness, custom).\n    expected_value: The expected metric value based on historical data.\n    actual_value: The actual observed metric value.\n    deviation_pct: Percentage deviation from expected.\n    anomaly_date: Date of the anomaly in \"YYYY-MM-DD\" format.\n    severity: Alert severity level.\n    source_system: Origin system (monte_carlo, great_expectations, dbt, etc.).\n    source_alert_id: ID for linking back to source system.\n    source_url: Deep link to alert in source system.\n    metadata: Optional additional context."
-      },
-      "LLMStatusResponse": {
-        "properties": {
-          "state": {
-            "type": "string",
-            "title": "State"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message"
-          },
-          "models": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Models"
-          },
-          "checked_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Checked At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "state",
-          "message",
-          "models"
-        ],
-        "title": "LLMStatusResponse",
-        "description": "Whether the Anthropic key and models work."
-      },
-      "MetricSpec": {
-        "properties": {
-          "metric_type": {
-            "type": "string",
-            "enum": [
-              "column",
-              "sql_expression",
-              "dbt_metric",
-              "description"
-            ],
-            "title": "Metric Type"
-          },
-          "expression": {
-            "type": "string",
-            "title": "Expression"
-          },
-          "display_name": {
-            "type": "string",
-            "title": "Display Name"
-          },
-          "columns_referenced": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Columns Referenced",
-            "default": []
-          },
-          "source_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Url"
-          }
-        },
-        "type": "object",
-        "required": [
-          "metric_type",
-          "expression",
-          "display_name"
-        ],
-        "title": "MetricSpec",
-        "description": "Specification of what metric is anomalous.\n\nProvides structure for LLM prompt generation while remaining flexible\nenough to accept input from various anomaly detection systems.\n\nAttributes:\n    metric_type: How to interpret the expression field.\n    expression: The metric definition (column name, SQL, metric ref, or description).\n    display_name: Human-readable name for logs and UI.\n    columns_referenced: Columns involved in this metric (for schema filtering).\n    source_url: Link to metric definition in source system."
       }
     },
     "securitySchemes": {

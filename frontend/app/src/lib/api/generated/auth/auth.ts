@@ -60,6 +60,7 @@ const withQueryKey = <T extends object, K>(
  * Authenticate user and return tokens.
  *
  * Args:
+ *     http_request: HTTP request, for audit logging.
  *     body: Login credentials.
  *     service: Auth service.
  *
@@ -158,6 +159,7 @@ export const useLoginApiV1AuthLoginPost = <
  * Register new user and create organization.
  *
  * Args:
+ *     http_request: HTTP request, for audit logging.
  *     body: Registration info.
  *     service: Auth service.
  *
@@ -790,6 +792,7 @@ export const useGetRecoveryMethodApiV1AuthPasswordResetRecoveryMethodPost = <
  * - admin_contact: Logs the request for admin visibility
  *
  * Args:
+ *     http_request: HTTP request, for audit logging.
  *     body: Request containing the user's email.
  *     service: Auth service.
  *     recovery_adapter: Password recovery adapter.
@@ -909,6 +912,7 @@ export const useRequestPasswordResetApiV1AuthPasswordResetRequestPost = <
  * Reset password using a valid token.
  *
  * Args:
+ *     http_request: HTTP request, for audit logging.
  *     body: Request containing the reset token and new password.
  *     service: Auth service.
  *

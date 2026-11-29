@@ -420,7 +420,7 @@ export const useCreateKnowledgeCommentApiV1DatasetsDatasetIdKnowledgeCommentsPos
     );
   };
 /**
- * Update a knowledge comment.
+ * Update a knowledge comment. Only its author may edit it.
  * @summary Update Knowledge Comment
  */
 export const updateKnowledgeCommentApiV1DatasetsDatasetIdKnowledgeCommentsCommentIdPatch =
@@ -548,7 +548,7 @@ export const useUpdateKnowledgeCommentApiV1DatasetsDatasetIdKnowledgeCommentsCom
     );
   };
 /**
- * Delete a knowledge comment.
+ * Delete a knowledge comment. Its author or an admin may delete it.
  * @summary Delete Knowledge Comment
  */
 export const deleteKnowledgeCommentApiV1DatasetsDatasetIdKnowledgeCommentsCommentIdDelete =

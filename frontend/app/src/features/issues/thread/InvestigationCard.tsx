@@ -9,6 +9,8 @@ import { Link } from "react-router-dom";
 import { RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { KnowledgeSources } from "@/features/memory/knowledge-panel";
+import { useKnowledgeUsage } from "@/lib/api/knowledge";
 import {
   asBrief,
   isFailedOutcome,
@@ -155,6 +157,7 @@ export function InvestigationCard({
   const status = live.data;
   const failedOutcome = isFailedOutcome(outcome);
   const running = !failedOutcome && isRunning(status);
+  const knowledge = useKnowledgeUsage(investigationId, running);
   const steers = useSteers(investigationId, running);
   const failed =
     failedOutcome ||
@@ -267,6 +270,10 @@ export function InvestigationCard({
             </Button>
           )}
         </div>
+      )}
+
+      {running && knowledge.data && (
+        <KnowledgeSources sources={knowledge.data.sources} />
       )}
 
       {progress !== null && (

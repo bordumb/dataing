@@ -1,3 +1,10 @@
+# [1.27.0](https://github.com/bordumb/dataing/compare/v1.26.0...v1.27.0) (2026-11-29)
+
+
+### Features
+
+* **core:** add reviewed investigation knowledge ([#251](https://github.com/bordumb/dataing/issues/251)) ([0a8be01](https://github.com/bordumb/dataing/commit/0a8be01012bf7191297ef8ec50529c803fbc57ab))
+
 # [1.26.0](https://github.com/bordumb/dataing/compare/v1.25.5...v1.26.0) (2026-09-29)
 
 
